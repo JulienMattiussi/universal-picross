@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import CornerSelector from '@/components/importer/CornerSelector'
-import { freePicross2c } from '@/lib/image/benchmarks/freePicross2c'
+import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
 import {
   runOcrBenchmark,
   type BenchmarkReport,
@@ -234,7 +234,8 @@ function MethodStat({
 }
 
 export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
-  const fixture = freePicross2c
+  const [fixtureId, setFixtureId] = useState<string>(OCR_FIXTURES[0].id)
+  const fixture: OcrFixture = OCR_FIXTURES.find((f) => f.id === fixtureId) ?? OCR_FIXTURES[0]
 
   const [phase, setPhase] = useState<Phase>('init')
   const [imageData, setImageData] = useState<ImageData | null>(null)
@@ -262,6 +263,19 @@ export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
     img.onerror = () => setError('Impossible de charger la fixture')
     img.src = fixture.imageUrl
   }, [fixture.imageUrl])
+
+  const handleSelectFixture = (id: string) => {
+    const next = OCR_FIXTURES.find((f) => f.id === id)
+    if (!next || id === fixtureId) return
+    setFixtureId(id)
+    setCorners(next.defaultCorners)
+    setPhase('init')
+    setImageData(null)
+    setReport(null)
+    setLearnedBank(null)
+    setLearnedResults(null)
+    setError(null)
+  }
 
   const handleRun = async (p1: Point, p2: Point) => {
     setCorners([p1, p2])
@@ -350,6 +364,24 @@ export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
         <h1 className="text-2xl font-bold text-txt">Benchmark OCR</h1>
         <div />
       </header>
+
+      {OCR_FIXTURES.length > 1 && (
+        <div className="flex gap-2 flex-wrap">
+          {OCR_FIXTURES.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => handleSelectFixture(f.id)}
+              className={`px-3 py-1.5 rounded text-sm border transition-colors cursor-pointer ${
+                f.id === fixtureId
+                  ? 'bg-primary-500 text-white border-primary-500'
+                  : 'bg-surface-card text-txt-secondary border-brd hover:bg-surface-secondary'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="text-sm text-txt-secondary">
         Fixture : <span className="font-mono">{fixture.label}</span>
@@ -443,16 +475,14 @@ export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
                 </h2>
                 <Button
                   onClick={() => {
-                    const content = exportBankAsTypeScript(
-                      learnedBank,
-                      'freePicross',
-                      fixture.label,
-                    )
+                    // Convertit l'id de la fixture en nom camelCase pour le pack
+                    const packName = fixture.id.replace(/[-_](.)/g, (_, c) => c.toUpperCase())
+                    const content = exportBankAsTypeScript(learnedBank, packName, fixture.label)
                     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
                     const url = URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
-                    a.download = 'freePicross.ts'
+                    a.download = `${packName}.ts`
                     a.click()
                     setTimeout(() => URL.revokeObjectURL(url), 1000)
                   }}
