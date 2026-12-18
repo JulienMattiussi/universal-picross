@@ -99,7 +99,8 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - **Pas de SSR** : Vite SPA uniquement. Ne pas introduire Next.js ou Remix.
 - **Alias `@/`** pointe vers `src/`. Toujours utiliser cet alias pour les imports internes, jamais de chemins relatifs `../../`.
 - **Tailwind v4** : utiliser `@import 'tailwindcss'` dans le CSS, pas de fichier `tailwind.config.js`. Les classes utilitaires sont la norme — pas de CSS custom sauf dans `index.css` et `theme.css`.
-- **`npm install` requiert `--legacy-peer-deps`** : `vite-plugin-pwa` n'a pas encore déclaré la compatibilité Vite 8 dans ses peer deps. Le flag est dans le Makefile (`make install`) et dans `.npmrc` (pour Vercel et tout autre CI). Quand `vite-plugin-pwa` publiera une version compatible Vite 8, retirer `.npmrc` et le flag du Makefile.
+- **Node 26** (`.nvmrc`) : lancer `nvm use` avant toute commande npm. TypeScript reste en 6.0 tant que `typescript-eslint` ne supporte pas TypeScript 7.
+- **Tests e2e sur le port 5180** (`playwright.config.ts`, `--strictPort`) avec la locale `fr-FR` : évite de réutiliser un autre serveur Vite ouvert sur 5173, et les tests ciblent les libellés français.
 - **Tesseract.js est lourd** (~15 MB avec les données de langue) : il doit rester en **import dynamique / lazy-load**, jamais importé statiquement.
 - **TypeScript strict** : `noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly` sont activés. Ne pas désactiver ces options.
 - **Pas de dépendances inutiles** : préférer les solutions custom légères quand la complexité est faible (ex : i18n custom plutôt que i18next pour ~80 clés).
@@ -297,7 +298,7 @@ Si l'un des deux échoue, corriger avant de considérer le travail terminé.
 Préférer le Makefile aux commandes `npm run` directement :
 
 ```bash
-make install        # npm install --legacy-peer-deps + playwright install
+make install        # npm install + playwright install chromium
 make start          # Serveur de développement (http://localhost:5173)
 make build          # Build de production
 make test-unit      # Tests unitaires et composants (Vitest)

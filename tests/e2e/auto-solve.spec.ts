@@ -11,9 +11,9 @@ test.describe('Solveur automatique', () => {
     await expect(page.getByRole('button', { name: 'Résoudre' })).toBeVisible()
   })
 
-  test('résout le puzzle et affiche "Résolu !"', async ({ page }) => {
+  test('résout le puzzle et affiche "Tricheur !"', async ({ page }) => {
     await page.getByRole('button', { name: 'Résoudre' }).click()
     // Attendre la fin de la résolution (max 10s pour les grands puzzles)
-    await expect(page.getByText('Résolu !')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText('Tricheur !').first()).toBeVisible({ timeout: 10000 })
   })
 })

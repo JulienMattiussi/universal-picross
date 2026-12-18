@@ -50,8 +50,6 @@ export function extractGridCells(
 
   let x1 = origX1
   let y1 = origY1
-  let selW = origX2 - origX1
-  let selH = origY2 - origY1
   let grid: GridStructure | null = null
   let method = ''
 
@@ -98,8 +96,8 @@ export function extractGridCells(
       y1 = Math.max(0, origY1 - pad)
       const ex2 = Math.min(imageData.width, origX2 + pad)
       const ey2 = Math.min(imageData.height, origY2 + pad)
-      selW = ex2 - x1
-      selH = ey2 - y1
+      const selW = ex2 - x1
+      const selH = ey2 - y1
 
       const croppedData = cropCanvas(canvas, x1, y1, selW, selH)
         .getContext('2d')!

@@ -8,7 +8,7 @@ test.describe('Jouer au picross', () => {
   })
 
   test('peut cliquer sur une case pour la remplir', async ({ page }) => {
-    const cells = page.getByRole('grid').getByRole('button')
+    const cells = page.getByRole('grid').getByRole('gridcell')
     const firstCell = cells.first()
     await firstCell.click()
     // Pas d'erreur → le clic a fonctionné
@@ -16,7 +16,7 @@ test.describe('Jouer au picross', () => {
   })
 
   test('peut réinitialiser la grille', async ({ page }) => {
-    const cells = page.getByRole('grid').getByRole('button')
+    const cells = page.getByRole('grid').getByRole('gridcell')
     await cells.first().click()
     await page.getByRole('button', { name: 'Recommencer' }).click()
     // La grille est toujours visible après reset

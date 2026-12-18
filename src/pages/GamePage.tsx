@@ -45,14 +45,18 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
   })()
 
   // Quand le puzzle est chargé depuis l'import, masquer l'ImportPanel
-  useEffect(() => {
-    if (importMode && !importDone && status === 'playing') {
-      setImportDone(true)
-    }
-  }, [importMode, importDone, status])
+  // (ajustement pendant le rendu plutôt que dans un effet, cf. react.dev "you might not need an effect")
+  if (importMode && !importDone && status === 'playing') {
+    setImportDone(true)
+  }
+
+  const [prevPuzzle, setPrevPuzzle] = useState(puzzle)
+  if (puzzle !== prevPuzzle) {
+    setPrevPuzzle(puzzle)
+    setInputMode('fill')
+  }
 
   useEffect(() => {
-    setInputMode('fill')
     boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [puzzle])
 

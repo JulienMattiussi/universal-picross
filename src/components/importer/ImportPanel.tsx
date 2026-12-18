@@ -20,13 +20,7 @@ import { useDebugStore } from '@/store/debugStore'
 import { useTranslation } from '@/i18n/useTranslation'
 
 type Phase =
-  | 'upload'
-  | 'selecting'
-  | 'extracting'
-  | 'mosaic'
-  | 'recognizing'
-  | 'validating'
-  | 'correcting'
+  'upload' | 'selecting' | 'extracting' | 'mosaic' | 'recognizing' | 'validating' | 'correcting'
 
 interface ImportPanelProps {
   mode: 'image' | 'camera'

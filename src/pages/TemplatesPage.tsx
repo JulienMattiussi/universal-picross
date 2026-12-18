@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { getTemplateBank, CANONICAL_W, CANONICAL_H } from '@/lib/image/templateBank'
 import type { DigitTemplate } from '@/lib/image/templateBank'
 
@@ -24,12 +24,10 @@ interface TemplatesPageProps {
 }
 
 export default function TemplatesPage({ onBack }: TemplatesPageProps) {
-  const [urls, setUrls] = useState<{ digit: number; url: string }[]>([])
-
-  useEffect(() => {
-    const bank = getTemplateBank()
-    setUrls(bank.map((t) => ({ digit: t.digit, url: templateToDataUrl(t) })))
-  }, [])
+  const urls = useMemo(
+    () => getTemplateBank().map((t) => ({ digit: t.digit, url: templateToDataUrl(t) })),
+    [],
+  )
 
   // Grouper par chiffre
   const byDigit: Record<number, string[]> = {}
