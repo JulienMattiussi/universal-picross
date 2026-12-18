@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { detectGridLattice, linePositions, regularChains } from '@/lib/recognition/gridLattice'
+import { detectGridLattice } from '@/lib/recognition/gridLattice'
+import { linePositions, regularChains } from '@/lib/recognition/latticeChains'
 import { drawClues, drawGrid, makeImage } from '../helpers/syntheticGrid'
 
 function expectLines(lines: number[], start: number, step: number, count: number) {

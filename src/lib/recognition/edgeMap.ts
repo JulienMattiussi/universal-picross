@@ -1,5 +1,3 @@
-import type { LineMeasure } from '@/lib/recognition/gridLattice'
-
 /** Carte des contrastes d'un axe de l'image, pour la détection de la grille (étape A). */
 
 /** Écart de luminance minimal pour qu'un pixel compte comme contraste. */
@@ -15,7 +13,7 @@ export type Axis = 'vertical' | 'horizontal'
  * Carte des contrastes d'un axe, élargie d'un pixel de chaque côté (un trait de 1 px a deux
  * bords), et sommes cumulées le long du trait pour mesurer une couverture en O(1).
  */
-export class EdgeMap implements LineMeasure {
+export class EdgeMap {
   /** prefix[p * (length + 1) + s] : nombre de pixels de contraste à la position p avant s. */
   private prefix: Uint32Array
   readonly positions: number
@@ -55,7 +53,7 @@ export class EdgeMap implements LineMeasure {
    * Part des pixels de contraste entre `from` et `to`, à la meilleure position à moins de
    * COVERAGE_REACH de `pos` : le centre d'un trait épais tombe entre ses deux bords.
    */
-  strength(pos: number, from: number, to: number): number {
+  coverage(pos: number, from: number, to: number): number {
     const a = Math.max(0, Math.round(from))
     const b = Math.min(this.length, Math.round(to))
     if (b <= a) return 0

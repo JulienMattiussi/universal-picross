@@ -48,7 +48,7 @@ describe('banc de reconnaissance', () => {
     for (const f of OCR_FIXTURES) {
       const raster = await loadRaster(f.imageUrl)
       const start = performance.now()
-      const { rectified, lattice, photoMode } = detectGrid(raster)
+      const { rectified, lattice } = detectGrid(raster)
       const ms = performance.now() - start
       const expectedLayout = f.clueLayout ?? 'top-left'
       const sizeOk = lattice?.cols === f.size.cols && lattice?.rows === f.size.rows
@@ -62,7 +62,6 @@ describe('banc de reconnaissance', () => {
         lattice ? lattice.clueLayout : '-',
         layoutOk ? 'oui' : 'NON',
         rectified.corrected ? 'oui' : 'non',
-        photoMode ? 'photo' : 'nette',
         ms.toFixed(0),
       ])
       if (overlayDir) {
@@ -72,17 +71,7 @@ describe('banc de reconnaissance', () => {
     print('\nÉtape A : détection de la grille')
     print(
       table(
-        [
-          'fixture',
-          'attendu',
-          'détecté',
-          'taille ok',
-          'indices',
-          'côté ok',
-          'redressé',
-          'lecture',
-          'ms',
-        ],
+        ['fixture', 'attendu', 'détecté', 'taille ok', 'indices', 'côté ok', 'redressé', 'ms'],
         rows,
       ),
     )

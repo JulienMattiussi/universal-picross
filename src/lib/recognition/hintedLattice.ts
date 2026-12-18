@@ -1,9 +1,5 @@
 import { clueSide, type GridLattice } from '@/lib/recognition/gridLattice'
-import {
-  ridgeMeasures,
-  type ProfileMeasures,
-  type RidgeMap,
-} from '@/lib/recognition/profileLattice'
+import { ridgeMeasures, type ProfileMeasures, type RidgeMap } from '@/lib/recognition/ridgeMap'
 import { gaussianBlur, toLuminance } from '@/lib/recognition/raster'
 import { rectifyScreen, type Rectified } from '@/lib/recognition/rectify'
 import { applyHomography, invertHomography } from '@/lib/recognition/resample'
