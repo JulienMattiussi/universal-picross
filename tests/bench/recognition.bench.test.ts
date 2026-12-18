@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
 import { decodeClues } from '@/lib/recognition/decode'
-import { detectGridLattice } from '@/lib/recognition/gridLattice'
+import { detectGrid } from '@/lib/recognition/detectGrid'
+import { detectGridFromHint } from '@/lib/recognition/hintedLattice'
 import { loadRaster } from './loadRaster'
 import { writeLatticeOverlay } from './overlay'
 import { simulateOcr } from '../helpers/simulateOcr'
@@ -47,7 +48,7 @@ describe('banc de reconnaissance', () => {
     for (const f of OCR_FIXTURES) {
       const raster = await loadRaster(f.imageUrl)
       const start = performance.now()
-      const lattice = detectGridLattice(raster)
+      const { rectified, lattice, photoMode } = detectGrid(raster)
       const ms = performance.now() - start
       const expectedLayout = f.clueLayout ?? 'top-left'
       const sizeOk = lattice?.cols === f.size.cols && lattice?.rows === f.size.rows
@@ -60,15 +61,86 @@ describe('banc de reconnaissance', () => {
         sizeOk ? 'oui' : 'NON',
         lattice ? lattice.clueLayout : '-',
         layoutOk ? 'oui' : 'NON',
+        rectified.corrected ? 'oui' : 'non',
+        photoMode ? 'photo' : 'nette',
         ms.toFixed(0),
       ])
-      if (overlayDir && lattice) {
-        await writeLatticeOverlay(f.imageUrl, lattice, `${overlayDir}/${f.id}.png`)
+      if (overlayDir) {
+        await writeLatticeOverlay(rectified.raster, lattice, `${overlayDir}/${f.id}.png`)
       }
     }
     print('\nÉtape A : détection de la grille')
-    print(table(['fixture', 'attendu', 'détecté', 'taille ok', 'indices', 'côté ok', 'ms'], rows))
+    print(
+      table(
+        [
+          'fixture',
+          'attendu',
+          'détecté',
+          'taille ok',
+          'indices',
+          'côté ok',
+          'redressé',
+          'lecture',
+          'ms',
+        ],
+        rows,
+      ),
+    )
     print(`  Grilles correctement détectées : ${correct}/${OCR_FIXTURES.length}`)
+  })
+
+  it('étape A avec indication : deux cases touchées (photos)', async () => {
+    const overlayDir = process.env.BENCH_OVERLAY_DIR
+    const rows: (string | number)[][] = []
+    const hinted = OCR_FIXTURES.filter((f) => f.gridHint)
+    let correct = 0
+    for (const f of hinted) {
+      const raster = await loadRaster(f.imageUrl)
+      const start = performance.now()
+      const { rectified, lattice } = detectGridFromHint(raster, f.gridHint!)
+      const ms = performance.now() - start
+      const sizeOk = lattice?.cols === f.size.cols && lattice?.rows === f.size.rows
+      const layoutOk = lattice?.clueLayout === (f.clueLayout ?? 'top-left')
+      if (sizeOk && layoutOk) correct++
+      // Doigt imprécis : les deux points décalés d'un quart de case, dans les 4 diagonales
+      const { firstCell: a, lastCell: b } = f.gridHint!
+      const cellX = Math.abs(b.x - a.x) / (f.size.cols - 1)
+      const cellY = Math.abs(b.y - a.y) / (f.size.rows - 1)
+      let robust = 0
+      for (const [dx, dy] of [
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ]) {
+        const shift = (p: { x: number; y: number }, sign: number) => ({
+          x: p.x + sign * dx * cellX * 0.25,
+          y: p.y + sign * dy * cellY * 0.25,
+        })
+        const moved = detectGridFromHint(raster, { firstCell: shift(a, 1), lastCell: shift(b, -1) })
+        if (moved.lattice?.cols === f.size.cols && moved.lattice?.rows === f.size.rows) robust++
+      }
+      rows.push([
+        f.id,
+        `${f.size.cols}×${f.size.rows}`,
+        lattice ? `${lattice.cols}×${lattice.rows}` : 'rien',
+        sizeOk ? 'oui' : 'NON',
+        layoutOk ? 'oui' : 'NON',
+        `${robust}/4`,
+        ms.toFixed(0),
+      ])
+      if (overlayDir) {
+        await writeLatticeOverlay(rectified.raster, lattice, `${overlayDir}/${f.id}-hint.png`)
+      }
+    }
+    print('\nÉtape A avec indication')
+    print(
+      table(
+        ['fixture', 'attendu', 'détecté', 'taille ok', 'côté ok', 'points décalés', 'ms'],
+        rows,
+      ),
+    )
+    print(`  Grilles correctement détectées : ${correct}/${hinted.length}`)
   })
 
   it('étape D : décodage sous contraintes sur un OCR simulé', () => {

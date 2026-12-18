@@ -9,3 +9,33 @@ export function toLuminance(raster: Raster): Float32Array {
   }
   return out
 }
+
+/** Flou gaussien séparable (bords répétés). */
+export function gaussianBlur(
+  lum: Float32Array,
+  width: number,
+  height: number,
+  sigma: number,
+): Float32Array {
+  const radius = Math.ceil(sigma * 3)
+  const kernel: number[] = []
+  for (let d = -radius; d <= radius; d++) kernel.push(Math.exp(-(d * d) / (2 * sigma * sigma)))
+  const total = kernel.reduce((a, b) => a + b, 0)
+  const k = kernel.map((v) => v / total)
+  const pass = (src: Float32Array, horizontal: boolean) => {
+    const out = new Float32Array(src.length)
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let acc = 0
+        for (let d = -radius; d <= radius; d++) {
+          const xx = horizontal ? Math.min(width - 1, Math.max(0, x + d)) : x
+          const yy = horizontal ? y : Math.min(height - 1, Math.max(0, y + d))
+          acc += k[d + radius] * src[yy * width + xx]
+        }
+        out[y * width + x] = acc
+      }
+    }
+    return out
+  }
+  return pass(pass(lum, true), false)
+}

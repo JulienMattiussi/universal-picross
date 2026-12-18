@@ -1,4 +1,5 @@
 import type { Point } from '@/lib/image/types'
+import type { GridHint } from '@/lib/recognition/types'
 
 /** Côtés de la grille où sont imprimés les indices (lignes, puis colonnes). */
 export type ClueLayout = 'top-left' | 'bottom-right'
@@ -18,6 +19,8 @@ export interface OcrFixture {
   clueLayout?: ClueLayout
   /** Coins de cadrage pour le banc OCR actuel ; absents tant que personne ne les a mesurés. */
   defaultCorners?: [Point, Point]
+  /** Les deux cases qu'un utilisateur toucherait (photos, où la grille n'est pas trouvée seule). */
+  gridHint?: GridHint
 }
 
 /** Fixture utilisable par le banc OCR actuel, qui a besoin des coins de cadrage. */

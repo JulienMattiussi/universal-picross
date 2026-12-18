@@ -7,4 +7,5 @@ export const photoTilted10x10: OcrFixture = {
   size: { rows: 10, cols: 10 },
   rowClues: [[3], [1, 3], [1, 2], [1, 2], [1, 2], [1, 1], [1, 4], [2, 1, 2], [1, 1, 1], [1]],
   colClues: [[0], [2], [1, 2, 2], [2, 4], [1], [2], [2, 2], [2, 1, 1], [4], [4]],
+  gridHint: { firstCell: { x: 1019, y: 1149 }, lastCell: { x: 2108, y: 2232 } },
 }

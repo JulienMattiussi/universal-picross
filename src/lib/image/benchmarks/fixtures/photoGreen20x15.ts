@@ -44,4 +44,5 @@ export const photoGreen20x15: OcrFixture = {
     [2],
     [0],
   ],
+  gridHint: { firstCell: { x: 311, y: 250 }, lastCell: { x: 934, y: 723 } },
 }

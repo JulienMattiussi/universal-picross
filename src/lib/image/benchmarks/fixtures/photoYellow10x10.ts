@@ -18,4 +18,5 @@ export const photoYellow10x10: OcrFixture = {
     [3, 1],
     [4],
   ],
+  gridHint: { firstCell: { x: 253, y: 174 }, lastCell: { x: 512, y: 437 } },
 }

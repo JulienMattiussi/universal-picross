@@ -39,4 +39,5 @@ export const photoMoire15x15: OcrFixture = {
     [2],
     [2, 1],
   ],
+  gridHint: { firstCell: { x: 1302, y: 798 }, lastCell: { x: 3052, y: 2548 } },
 }

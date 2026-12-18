@@ -13,6 +13,10 @@ import type { Raster } from '@/lib/recognition/types'
  * 4. Couple retenu : chaque trait vertical doit couvrir la hauteur des traits horizontaux et
  *    inversement (une vraie grille se croise elle-même). Les traits faibles aux extrémités sont
  *    retirés : bords de chiffres alignés, bandeaux décoratifs, cadres.
+ *
+ * Les étapes 3 et 4 (findLattice) ne dépendent pas de la façon de mesurer un trait : la carte des
+ * contrastes (EdgeMap) convient aux captures d'écran, les profils de crêtes (profileLattice.ts)
+ * aux photos.
  */
 
 export interface GridLattice {
@@ -24,6 +28,28 @@ export interface GridLattice {
   rowLines: number[]
   /** Côtés où se trouvent les indices : là où il y a le plus d'encre hors de la grille. */
   clueLayout: 'top-left' | 'bottom-right'
+  /** Qualité : nombre de cases × force médiane des traits de chaque axe (selon la mesure). */
+  score: number
+}
+
+/** Force d'un trait à la position `pos`, sur l'étendue [from, to] de l'autre axe. */
+export interface LineMeasure {
+  strength(pos: number, from: number, to: number): number
+}
+
+/** Seuils de l'ajustement d'un couple de suites, propres à chaque mesure. */
+export interface FitThresholds {
+  /** Force médiane minimale des traits d'une suite. */
+  minStrength: number
+  /** Un trait doit avoir au moins cette part de la force médiane de sa suite. */
+  relative: number
+  /**
+   * Continuité, case par case : part minimale des segments du trait (entre deux traits de l'autre
+   * axe) dont la force atteint `segmentStrength`. Un faux trait formé par des chiffres alignés
+   * sur les cases s'interrompt là où une ligne a moins de nombres. 0 : pas de contrôle.
+   */
+  minSegments: number
+  segmentStrength: number
 }
 
 /** Largeur maximale d'un trait : au-delà, deux bords voisins sont deux traits distincts. */
@@ -36,10 +62,19 @@ const CORE_RATIO = 0.9
 const STEP_TOLERANCE = 0.15
 /** Taille de case minimale : en dessous, c'est un motif décoratif plutôt qu'une grille lisible. */
 const MIN_STEP = 9
-/** Couverture médiane minimale des traits d'une suite sur l'étendue de l'autre axe. */
-const MIN_COVERAGE = 0.5
-/** Un trait doit couvrir au moins cette part de la couverture médiane de sa suite. */
-const RELATIVE_COVERAGE = 0.8
+/**
+ * Taille de case minimale relative au plus grand côté de l'image : le moiré d'une photo d'écran
+ * forme un quadrillage régulier plus fin que les cases (une grille de 30 cases sur une photo de
+ * 1000 px a des cases d'au moins 15 px dès qu'elle occupe la moitié de l'image).
+ */
+const MIN_STEP_RATIO = 0.015
+/** Carte des contrastes : couverture médiane d'au moins 50 %, chaque trait à 80 % de la médiane. */
+const EDGE_THRESHOLDS: FitThresholds = {
+  minStrength: 0.5,
+  relative: 0.8,
+  minSegments: 0,
+  segmentStrength: 0,
+}
 /** Nombre de suites candidates gardées par axe. */
 const MAX_CHAINS = 40
 
@@ -79,12 +114,12 @@ export function linePositions(profile: Float32Array, minRun: number): number[] {
  * propose un pas ; la suite s'étend vers la droite en suivant les positions réelles (dérive
  * tolérée, par exemple autour des traits épais toutes les 5 cases).
  */
-export function regularChains(lines: number[]): number[][] {
+export function regularChains(lines: number[], minStep = MIN_STEP): number[][] {
   const chains = new Map<string, number[]>()
   for (let i = 0; i < lines.length; i++) {
     for (let j = i + 1; j < lines.length; j++) {
       const step = lines[j] - lines[i]
-      if (step < MIN_STEP) continue
+      if (step < minStep) continue
       const chain = [lines[i], lines[j]]
       extendChain(chain, lines, 1)
       extendChain(chain, lines, -1)
@@ -140,31 +175,48 @@ function median(values: number[]): number {
 }
 
 /**
- * Ajuste un couple de suites l'une sur l'autre : chaque trait doit couvrir l'étendue de l'autre
- * axe presque autant que les traits typiques de sa suite. Les traits faibles aux extrémités
+ * Ajuste un couple de suites l'une sur l'autre : chaque trait doit être, sur l'étendue de l'autre
+ * axe, presque aussi fort que les traits typiques de sa suite. Les traits faibles aux extrémités
  * (bords de chiffres alignés, bandeau décoratif) sont retirés ; un trait faible au milieu
- * disqualifie le couple, comme une suite qui saute un trait sur deux. Rend les suites ajustées et la couverture médiane de chacune.
+ * disqualifie le couple, comme une suite qui saute un trait sur deux. Rend les suites ajustées et
+ * la force médiane de chacune.
  */
 function fitPair(
-  vMap: EdgeMap,
-  hMap: EdgeMap,
+  v: LineMeasure,
+  h: LineMeasure,
   colChain: number[],
   rowChain: number[],
   allCols: number[],
   allRows: number[],
+  t: FitThresholds,
 ) {
   let cols = colChain
   let rows = rowChain
   for (;;) {
     if (cols.length < 3 || rows.length < 3) return null
-    const covCols = cols.map((x) => vMap.coverage(x, rows[0], rows[rows.length - 1]))
-    const covRows = rows.map((y) => hMap.coverage(y, cols[0], cols[cols.length - 1]))
+    const top = rows[0]
+    const bottom = rows[rows.length - 1]
+    const left = cols[0]
+    const right = cols[cols.length - 1]
+    const covCols = cols.map((x) => v.strength(x, top, bottom))
+    const covRows = rows.map((y) => h.strength(y, left, right))
     const medCols = median(covCols)
     const medRows = median(covRows)
-    if (medCols < MIN_COVERAGE || medRows < MIN_COVERAGE) return null
-    const weak = (cov: number[], med: number) => cov.map((c) => c < med * RELATIVE_COVERAGE)
-    const weakCols = weak(covCols, medCols)
-    const weakRows = weak(covRows, medRows)
+    if (medCols < t.minStrength || medRows < t.minStrength) return null
+    const continuous = (m: LineMeasure, pos: number, crossings: number[]) => {
+      if (t.minSegments <= 0) return true
+      let ok = 0
+      for (let i = 0; i + 1 < crossings.length; i++) {
+        if (m.strength(pos, crossings[i], crossings[i + 1]) >= t.segmentStrength) ok++
+      }
+      return ok >= t.minSegments * (crossings.length - 1)
+    }
+    const weakCols = covCols.map(
+      (c, i) => c < medCols * t.relative || !continuous(v, cols[i], rows),
+    )
+    const weakRows = covRows.map(
+      (c, i) => c < medRows * t.relative || !continuous(h, rows[i], cols),
+    )
     const trim = (chain: number[], isWeak: boolean[]) => {
       let start = 0
       let end = chain.length
@@ -176,10 +228,8 @@ function fitPair(
     const nextRows = trim(rows, weakRows)
     if (nextCols.length === cols.length && nextRows.length === rows.length) {
       if (weakCols.some(Boolean) || weakRows.some(Boolean)) return null
-      const crossesRows = (x: number) =>
-        vMap.coverage(x, rows[0], rows[rows.length - 1]) >= medCols * RELATIVE_COVERAGE
-      const crossesCols = (y: number) =>
-        hMap.coverage(y, cols[0], cols[cols.length - 1]) >= medRows * RELATIVE_COVERAGE
+      const crossesRows = (x: number) => v.strength(x, top, bottom) >= medCols * t.relative
+      const crossesCols = (y: number) => h.strength(y, left, right) >= medRows * t.relative
       if (skipsLines(cols, allCols, crossesRows) || skipsLines(rows, allRows, crossesCols)) {
         return null
       }
@@ -190,37 +240,41 @@ function fitPair(
   }
 }
 
-function inkIn(lum: Float32Array, width: number, x0: number, y0: number, x1: number, y1: number) {
-  let ink = 0
-  for (let y = Math.max(0, Math.round(y0)); y < Math.round(y1); y++) {
-    for (let x = Math.max(0, Math.round(x0)); x < Math.round(x1); x++) {
-      if (lum[y * width + x] < 128) ink++
-    }
-  }
-  return ink
-}
-
+/** Détection sur une capture d'écran (bords francs) : carte des contrastes. */
 export function detectGridLattice(raster: Raster): GridLattice | null {
   const { width, height } = raster
   const lum = toLuminance(raster)
-  const vMap = new EdgeMap(lum, width, height, 'vertical')
-  const hMap = new EdgeMap(lum, width, height, 'horizontal')
-
+  const v = new EdgeMap(lum, width, height, 'vertical')
+  const h = new EdgeMap(lum, width, height, 'horizontal')
   const candidates = (map: EdgeMap) => {
     const runs = map.longestRuns()
     const max = runs.reduce((a, b) => Math.max(a, b), 0)
     return linePositions(runs, max / 4)
   }
-  const allCols = candidates(vMap)
-  const allRows = candidates(hMap)
-  const colChains = regularChains(allCols)
-  const rowChains = regularChains(allRows)
+  return findLattice(v, h, candidates(v), candidates(h), EDGE_THRESHOLDS, lum, width, height)
+}
 
-  // Couple de suites qui se croisent vraiment : score = cases × couvertures
+/**
+ * Étapes 3 et 4, quelle que soit la mesure : suites régulières parmi les traits candidats, puis
+ * meilleur couple de suites qui se croisent (score = cases × forces médianes).
+ */
+export function findLattice(
+  v: LineMeasure,
+  h: LineMeasure,
+  allCols: number[],
+  allRows: number[],
+  thresholds: FitThresholds,
+  lum: Float32Array,
+  width: number,
+  height: number,
+): GridLattice | null {
+  const minStep = Math.max(MIN_STEP, MIN_STEP_RATIO * Math.max(width, height))
+  const colChains = regularChains(allCols, minStep)
+  const rowChains = regularChains(allRows, minStep)
   let best: { cols: number[]; rows: number[]; score: number } | null = null
   for (const colChain of colChains) {
     for (const rowChain of rowChains) {
-      const fit = fitPair(vMap, hMap, colChain, rowChain, allCols, allRows)
+      const fit = fitPair(v, h, colChain, rowChain, allCols, allRows, thresholds)
       if (!fit) continue
       const score = (fit.cols.length - 1) * (fit.rows.length - 1) * fit.covCols * fit.covRows
       if (!best || score > best.score) best = { cols: fit.cols, rows: fit.rows, score }
@@ -228,22 +282,56 @@ export function detectGridLattice(raster: Raster): GridLattice | null {
   }
   if (!best) return null
 
-  const { cols: colLines, rows: rowLines } = best
-  const left = colLines[0]
-  const right = colLines[colLines.length - 1]
-  const top = rowLines[0]
-  const bottom = rowLines[rowLines.length - 1]
-  const topLeft =
-    inkIn(lum, width, 0, top, left - 2, bottom) + inkIn(lum, width, left, 0, right, top - 2)
-  const bottomRight =
-    inkIn(lum, width, right + 2, top, width, bottom) +
-    inkIn(lum, width, left, bottom + 2, right, height)
-
+  const { cols: colLines, rows: rowLines, score } = best
   return {
     rows: rowLines.length - 1,
     cols: colLines.length - 1,
     colLines,
     rowLines,
-    clueLayout: bottomRight > topLeft ? 'bottom-right' : 'top-left',
+    clueLayout: clueSide(lum, width, height, colLines, rowLines),
+    score,
   }
+}
+
+/**
+ * Côté des indices : là où il y a le plus de texte contre la grille. Le texte se mesure à
+ * l'énergie du gradient dans une bande de chaque côté (profondeur : 40 % de la grille), ce qui
+ * ignore un aplat sombre (bord de l'écran, coque de la console) qui fausserait un compte de
+ * pixels sombres.
+ */
+export function clueSide(
+  lum: Float32Array,
+  width: number,
+  height: number,
+  colLines: number[],
+  rowLines: number[],
+): 'top-left' | 'bottom-right' {
+  const left = colLines[0]
+  const right = colLines[colLines.length - 1]
+  const top = rowLines[0]
+  const bottom = rowLines[rowLines.length - 1]
+  const depthX = (right - left) * 0.4
+  const depthY = (bottom - top) * 0.4
+  const margin = 3
+  const energy = (x0: number, y0: number, x1: number, y1: number) => {
+    let sum = 0
+    const xa = Math.max(1, Math.round(x0))
+    const xb = Math.min(width - 1, Math.round(x1))
+    const ya = Math.max(1, Math.round(y0))
+    const yb = Math.min(height - 1, Math.round(y1))
+    for (let y = ya; y < yb; y++) {
+      for (let x = xa; x < xb; x++) {
+        const i = y * width + x
+        sum += Math.abs(lum[i + 1] - lum[i - 1]) + Math.abs(lum[i + width] - lum[i - width])
+      }
+    }
+    return sum
+  }
+  const topLeft =
+    energy(left - margin - depthX, top, left - margin, bottom) +
+    energy(left, top - margin - depthY, right, top - margin)
+  const bottomRight =
+    energy(right + margin, top, right + margin + depthX, bottom) +
+    energy(left, bottom + margin, right, bottom + margin + depthY)
+  return bottomRight > topLeft ? 'bottom-right' : 'top-left'
 }

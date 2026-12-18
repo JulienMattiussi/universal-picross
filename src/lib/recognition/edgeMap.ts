@@ -1,3 +1,5 @@
+import type { LineMeasure } from '@/lib/recognition/gridLattice'
+
 /** Carte des contrastes d'un axe de l'image, pour la détection de la grille (étape A). */
 
 /** Écart de luminance minimal pour qu'un pixel compte comme contraste. */
@@ -13,7 +15,7 @@ export type Axis = 'vertical' | 'horizontal'
  * Carte des contrastes d'un axe, élargie d'un pixel de chaque côté (un trait de 1 px a deux
  * bords), et sommes cumulées le long du trait pour mesurer une couverture en O(1).
  */
-export class EdgeMap {
+export class EdgeMap implements LineMeasure {
   /** prefix[p * (length + 1) + s] : nombre de pixels de contraste à la position p avant s. */
   private prefix: Uint32Array
   readonly positions: number
@@ -22,12 +24,12 @@ export class EdgeMap {
   constructor(lum: Float32Array, width: number, height: number, axis: Axis) {
     this.positions = axis === 'vertical' ? width : height
     this.length = axis === 'vertical' ? height : width
+    const stride = axis === 'vertical' ? 1 : width
     const raw = new Uint8Array(this.positions * this.length)
     for (let p = 0; p + 1 < this.positions; p++) {
       for (let s = 0; s < this.length; s++) {
         const i = axis === 'vertical' ? s * width + p : p * width + s
-        const next = axis === 'vertical' ? i + 1 : i + width
-        if (Math.abs(lum[i] - lum[next]) >= EDGE_THRESHOLD) raw[p * this.length + s] = 1
+        if (Math.abs(lum[i] - lum[i + stride]) >= EDGE_THRESHOLD) raw[p * this.length + s] = 1
       }
     }
     this.prefix = new Uint32Array(this.positions * (this.length + 1))
@@ -53,7 +55,7 @@ export class EdgeMap {
    * Part des pixels de contraste entre `from` et `to`, à la meilleure position à moins de
    * COVERAGE_REACH de `pos` : le centre d'un trait épais tombe entre ses deux bords.
    */
-  coverage(pos: number, from: number, to: number): number {
+  strength(pos: number, from: number, to: number): number {
     const a = Math.max(0, Math.round(from))
     const b = Math.min(this.length, Math.round(to))
     if (b <= a) return 0

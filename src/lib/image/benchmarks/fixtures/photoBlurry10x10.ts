@@ -18,4 +18,5 @@ export const photoBlurry10x10: OcrFixture = {
     [7],
   ],
   colClues: [[3], [2, 1, 2], [1, 4, 1], [1, 1], [3, 1], [1, 2], [4, 2], [1, 2], [1, 2], [3]],
+  gridHint: { firstCell: { x: 254, y: 119 }, lastCell: { x: 530, y: 354 } },
 }

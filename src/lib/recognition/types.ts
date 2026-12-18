@@ -9,6 +9,20 @@ export interface Raster {
   data: Uint8ClampedArray
 }
 
+export interface Point {
+  x: number
+  y: number
+}
+
+/**
+ * Indication de l'utilisateur : un point dans la case en haut à gauche et un point dans la case
+ * en bas à droite de la grille, en pixels de l'image d'origine.
+ */
+export interface GridHint {
+  firstCell: Point
+  lastCell: Point
+}
+
 /** Une lecture possible des indices d'une ligne ou d'une colonne. */
 export interface LineHypothesis {
   clue: number[]

@@ -56,9 +56,15 @@ src/
 │   │   └── index.ts            # Ré-exports publics
 │   ├── recognition/            # Nouveau pipeline de reconnaissance (sans DOM, cf. plus bas)
 │   │   ├── types.ts            # Raster, LineHypothesis, ClueHypotheses, DecodeResult
-│   │   ├── raster.ts           # Luminance d'un Raster
-│   │   ├── edgeMap.ts          # Carte des contrastes d'un axe (courses, couverture)
-│   │   ├── gridLattice.ts      # Étape A : détection de la grille (traits, pas, côté des indices)
+│   │   ├── raster.ts           # Luminance et flou d'un Raster
+│   │   ├── resample.ts         # Homographies, réduction, redressement d'un Raster
+│   │   ├── lineFamilies.ts     # Traits droits même inclinés (Hough), en deux familles
+│   │   ├── rectify.ts          # Redressement d'une photo (points de fuite)
+│   │   ├── edgeMap.ts          # Carte des contrastes d'un axe (captures d'écran)
+│   │   ├── profileLattice.ts   # Profils de crêtes (photos : moiré, flou, dégradés)
+│   │   ├── gridLattice.ts      # Étape A sans clic : suites régulières de traits, côté des indices
+│   │   ├── hintedLattice.ts    # Étape A avec deux cases touchées (photos)
+│   │   ├── detectGrid.ts       # Étape A sans clic complète (redressement + détection)
 │   │   └── decode.ts           # Étape D : décodage des indices sous contraintes
 │   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
 │   ├── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
@@ -297,12 +303,14 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Animation : confettis + "Bravo !" ou "Tricheur !".
 
 ### Nouveau pipeline de reconnaissance (`src/lib/recognition/`)
-Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. A et D existent pour l'instant.
+Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. A et D existent pour l'instant. Le corpus mêle captures d'écran et photos d'écran (`photo-*`, avec `gridHint` : les deux cases qu'un utilisateur toucherait).
 - **Sans DOM** : tout travaille sur un `Raster` (RGBA, compatible `ImageData`), jamais sur un canvas ou une image HTML. Le même code tourne dans le navigateur, un Web Worker et Node (banc).
 - **Les étapes amont produisent des hypothèses, pas une seule lecture** : pour chaque ligne et colonne, plusieurs indices possibles avec leur log-probabilité (`ClueHypotheses`), y compris les découpages ambigus ("22" ou "2 2").
 - **`decodeClues`** choisit la combinaison la plus probable dont les indices tiennent dans les lignes, dont les totaux lignes et colonnes sont égaux, et dont le puzzle a une solution unique. Les combinaisons sont parcourues par coût croissant ; le contrôle des totaux, gratuit, filtre avant le solveur.
 - **Statuts** : `verified` seulement si aucune autre combinaison valide n'est proche (marge ln 20) et si chaque ligne a été lue avec assurance (poids >= 0.9). Sinon `needs-review`, avec `doubtfulLines` (toujours les lignes corrigées) et `alternatives` : l'interface devra faire confirmer ces lignes. `verified` n'est pas une certitude : des erreurs qui se compensent peuvent former un autre puzzle valide, et sa fiabilité dépend de la calibration des probabilités de l'OCR.
-- **`detectGridLattice`** (étape A) trouve la grille sans clic, par sa régularité : traits = contrastes qui courent longtemps (un chiffre est court), suites de traits à pas constant (case d'au moins 9 px), puis couple de suites qui se croisent (chaque trait couvre l'étendue de l'autre axe). Les traits faibles en bordure (bords de chiffres alignés, bandeaux décoratifs) sont retirés, une suite qui saute un trait sur deux est écartée. Rend la position de chaque trait et le côté des indices (encre hors de la grille).
+- **Étape A sans clic** (`detectGrid`) : redresse l'image, puis `detectGridLattice` trouve la grille par sa régularité : traits = contrastes qui courent longtemps (un chiffre est court), suites de traits à pas constant (case d'au moins 9 px, et 1,5 % du plus grand côté contre le moiré), puis couple de suites qui se croisent (chaque trait couvre l'étendue de l'autre axe). Les traits faibles en bordure (bords de chiffres alignés, bandeaux décoratifs) sont retirés, une suite qui saute un trait sur deux est écartée. Rend la position de chaque trait et le côté des indices (énergie du gradient de chaque côté). Fiable sur les captures d'écran ; sur les photos, ne marche presque jamais (lecture photo par profils de crêtes en secours, peu efficace).
+- **Étape A avec indication** (`detectGridFromHint`, pour les photos) : l'utilisateur touche la case en haut à gauche et celle en bas à droite. La perspective est estimée sur les traits de cette zone seulement (`rectifyScreen` avec région), puis, sur chaque axe, un peigne régulier est ajusté sur le profil des crêtes mesuré entre les deux points (force sans signe par tronçons de 16 px : un trait clair entre deux cases remplies compte aussi). Parmi les peignes dont aucune dent ne tombe au milieu des cases, celui qui recueille le plus de force ; les bords sont à une demi-case au-delà des points touchés. Supporte mal un point posé sur un trait ou hors de la grille : l'interface devra montrer la grille trouvée pour confirmation.
+- **Redressement** (`rectifyScreen`) : les traits de l'écran sont dans un même plan. Les traits verticaux convergent vers un point de fuite, les horizontaux vers un autre ; on les estime (Hough, puis ajustement robuste de la pente en fonction de la position, initialisé sur la meilleure paire de traits) et on les renvoie à l'infini. Une capture d'écran ressort inchangée (en dessous d'une pente de 0,004, rien n'est rééchantillonné).
 - **Banc** (`make bench`) : un tableau par étape sur tout le corpus. L'étape D y est mesurée sur un OCR simulé (`tests/helpers/simulateOcr.ts`) ; il échoue si une lecture fausse est validée comme sûre. `BENCH_OVERLAY_DIR=<dossier> make bench` dessine en plus la grille détectée sur chaque image (à regarder : un compte de cases juste ne garantit pas des traits bien placés).
 
 ### Corpus OCR : ajouter un picross au banc
