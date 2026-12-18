@@ -39,6 +39,9 @@ test-watch: ## Run unit and component tests in watch mode
 test-coverage: ## Run tests with coverage report
 	npm run test:coverage
 
+bench: ## Banc de reconnaissance OCR dans Node (corpus de fixtures)
+	npm run bench
+
 test-e2e: ## Run e2e tests with Playwright (starts dev server automatically)
 	npm run test:e2e
 

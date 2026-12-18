@@ -54,6 +54,9 @@ src/
 │   │   │   ├── runner.ts       # Banc OCR (méthodes génériques par blob)
 │   │   │   └── index.ts        # OCR_FIXTURES, BENCH_FIXTURES
 │   │   └── index.ts            # Ré-exports publics
+│   ├── recognition/            # Nouveau pipeline de reconnaissance (sans DOM, cf. plus bas)
+│   │   ├── types.ts            # Raster, LineHypothesis, ClueHypotheses, DecodeResult
+│   │   └── decode.ts           # Étape D : décodage des indices sous contraintes
 │   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
 │   ├── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
 │   └── preloadOCR.ts           # Préchargement Tesseract offline
@@ -89,6 +92,8 @@ src/
 tests/
 ├── unit/          # Vitest — logique pure + i18n
 ├── component/     # Vitest + Testing Library
+├── bench/         # Banc de reconnaissance dans Node (`make bench`, sharp pour décoder les images)
+├── helpers/       # Outils partagés par les tests (OCR simulé…)
 └── e2e/           # Playwright
 ```
 
@@ -288,6 +293,14 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Vérifiée à chaque `fillCell` et `applyGrid`.
 - Animation : confettis + "Bravo !" ou "Tricheur !".
 
+### Nouveau pipeline de reconnaissance (`src/lib/recognition/`)
+Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. Seule D existe pour l'instant.
+- **Sans DOM** : tout travaille sur un `Raster` (RGBA, compatible `ImageData`), jamais sur un canvas ou une image HTML. Le même code tourne dans le navigateur, un Web Worker et Node (banc).
+- **Les étapes amont produisent des hypothèses, pas une seule lecture** : pour chaque ligne et colonne, plusieurs indices possibles avec leur log-probabilité (`ClueHypotheses`), y compris les découpages ambigus ("22" ou "2 2").
+- **`decodeClues`** choisit la combinaison la plus probable dont les indices tiennent dans les lignes, dont les totaux lignes et colonnes sont égaux, et dont le puzzle a une solution unique. Les combinaisons sont parcourues par coût croissant ; le contrôle des totaux, gratuit, filtre avant le solveur.
+- **Statuts** : `verified` seulement si aucune autre combinaison valide n'est proche (marge ln 20) et si chaque ligne a été lue avec assurance (poids >= 0.9). Sinon `needs-review`, avec `doubtfulLines` (toujours les lignes corrigées) et `alternatives` : l'interface devra faire confirmer ces lignes. `verified` n'est pas une certitude : des erreurs qui se compensent peuvent former un autre puzzle valide, et sa fiabilité dépend de la calibration des probabilités de l'OCR.
+- **Banc** (`make bench`) : un tableau par étape sur tout le corpus. L'étape D y est mesurée sur un OCR simulé (`tests/helpers/simulateOcr.ts`) ; il échoue si une lecture fausse est validée comme sûre.
+
 ### Corpus OCR : ajouter un picross au banc
 Chaque image du corpus a sa **solution transcrite à la main** (vérité terrain), qui doit être sûre avant de mesurer quoi que ce soit.
 1. Copier l'image dans `public/test-fixtures/<id>.<ext>` (ce dossier est déployé avec l'application).
@@ -327,6 +340,7 @@ make start          # Serveur de développement (http://localhost:5173)
 make build          # Build de production
 make test-unit      # Tests unitaires et composants (Vitest)
 make test-e2e       # Tests e2e Playwright
+make bench          # Banc de reconnaissance OCR dans Node (corpus de fixtures)
 make test           # Tous les tests
 make format         # Formatage Prettier
 make format-check   # Vérification formatage (sans écrire)

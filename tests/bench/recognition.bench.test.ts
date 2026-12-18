@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest'
+import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
+import { decodeClues } from '@/lib/recognition/decode'
+import { loadRaster } from './loadRaster'
+import { simulateOcr } from '../helpers/simulateOcr'
+
+/**
+ * Banc de reconnaissance (`make bench`) : un tableau par étape du pipeline, sur tout le corpus.
+ * Les étapes A à C (détection de grille, découpage, lecture des chiffres) s'y ajouteront au fur
+ * et à mesure ; l'étape D (décodage sous contraintes) est mesurée sur un OCR simulé.
+ */
+
+const print = (text: string) => process.stdout.write(`${text}\n`)
+
+function table(headers: string[], rows: (string | number)[][]): string {
+  const cells = [headers, ...rows.map((r) => r.map(String))]
+  const widths = headers.map((_, c) => Math.max(...cells.map((r) => r[c].length)))
+  const line = (r: string[]) => r.map((v, c) => v.padEnd(widths[c])).join('  ')
+  return [line(cells[0]), widths.map((w) => '-'.repeat(w)).join('  '), ...cells.slice(1).map(line)]
+    .map((l) => `  ${l}`)
+    .join('\n')
+}
+
+const same = (a: number[][], b: number[][]) => JSON.stringify(a) === JSON.stringify(b)
+const isTruth = (f: OcrFixture, d: { rows: number[][]; cols: number[][] }) =>
+  same(d.rows, f.rowClues) && same(d.cols, f.colClues)
+
+describe('banc de reconnaissance', () => {
+  it('corpus : toutes les images se décodent', async () => {
+    const rows: (string | number)[][] = []
+    for (const f of OCR_FIXTURES) {
+      const raster = await loadRaster(f.imageUrl)
+      expect(raster.data.length).toBe(raster.width * raster.height * 4)
+      rows.push([f.id, `${f.size.cols}×${f.size.rows}`, `${raster.width}×${raster.height}`])
+    }
+    print('\nCorpus')
+    print(table(['fixture', 'grille', 'image (px)'], rows))
+  })
+
+  it('étape D : décodage sous contraintes sur un OCR simulé', () => {
+    const SEEDS = 20
+    const ERROR_COUNTS = [1, 3, 6]
+    const rows: (string | number)[][] = []
+    let wrongVerified = 0
+
+    for (const f of OCR_FIXTURES) {
+      for (const nErrors of ERROR_COUNTS) {
+        const counts = { verified: 0, reviewTop: 0, reviewAlt: 0, reviewWrong: 0, failed: 0 }
+        let solverCalls = 0
+        const start = performance.now()
+        for (let seed = 1; seed <= SEEDS; seed++) {
+          const result = decodeClues(simulateOcr(f, nErrors, seed).hypotheses)
+          solverCalls += result.stats.solverCalls
+          if (result.status === 'verified') {
+            if (isTruth(f, result.best!)) counts.verified++
+            else wrongVerified++
+          } else if (result.status === 'needs-review' && isTruth(f, result.best!)) {
+            counts.reviewTop++
+          } else if (
+            result.status === 'needs-review' &&
+            result.alternatives.some((d) => isTruth(f, d))
+          ) {
+            counts.reviewAlt++
+          } else if (result.status === 'needs-review') {
+            counts.reviewWrong++
+          } else {
+            counts.failed++
+          }
+        }
+        const ms = (performance.now() - start) / SEEDS
+        rows.push([
+          f.id,
+          nErrors,
+          counts.verified,
+          counts.reviewTop,
+          counts.reviewAlt,
+          counts.reviewWrong,
+          counts.failed,
+          (solverCalls / SEEDS).toFixed(1),
+          ms.toFixed(1),
+        ])
+      }
+    }
+
+    print(`\nÉtape D : décodage sous contraintes (OCR simulé, ${SEEDS} tirages par case)`)
+    print(
+      table(
+        [
+          'fixture',
+          'erreurs',
+          'validé juste',
+          'à confirmer, vrai en tête',
+          'à confirmer, vrai proposé',
+          'à confirmer, vrai absent',
+          'aucune grille',
+          'appels solveur',
+          'ms / grille',
+        ],
+        rows,
+      ),
+    )
+    print(`  Lectures fausses validées comme sûres : ${wrongVerified} (doit rester à 0)\n`)
+    expect(wrongVerified).toBe(0)
+  })
+})
