@@ -1,16 +1,6 @@
-import type { Point } from '@/lib/image/types'
+import type { BenchFixture } from '@/lib/image/benchmarks/types'
 
-export interface OcrFixture {
-  id: string
-  label: string
-  imageUrl: string
-  size: { rows: number; cols: number }
-  rowClues: number[][]
-  colClues: number[][]
-  defaultCorners: [Point, Point]
-}
-
-export const freePicross2c: OcrFixture = {
+export const freePicross2c: BenchFixture = {
   id: 'free-picross-2c',
   label: 'Free Picross — Level 2-C (15×15)',
   imageUrl: '/test-fixtures/free-picross-2c.webp',

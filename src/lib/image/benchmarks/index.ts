@@ -1,6 +1,32 @@
-import { freePicross2c, type OcrFixture } from '@/lib/image/benchmarks/freePicross2c'
-import { picross05393 } from '@/lib/image/benchmarks/picross05393'
+import type { BenchFixture, OcrFixture } from '@/lib/image/benchmarks/types'
+import { freePicross2c } from '@/lib/image/benchmarks/fixtures/freePicross2c'
+import { picross05393 } from '@/lib/image/benchmarks/fixtures/picross05393'
+import { picross05393Marked } from '@/lib/image/benchmarks/fixtures/picross05393Marked'
+import { easyPicross10x10 } from '@/lib/image/benchmarks/fixtures/easyPicross10x10'
+import { easyPicross10x10Small } from '@/lib/image/benchmarks/fixtures/easyPicross10x10Small'
+import { pixel5x5Tiny } from '@/lib/image/benchmarks/fixtures/pixel5x5Tiny'
+import { djape30x20 } from '@/lib/image/benchmarks/fixtures/djape30x20'
+import { cthulhu20x20 } from '@/lib/image/benchmarks/fixtures/cthulhu20x20'
+import { purple20x20Filled } from '@/lib/image/benchmarks/fixtures/purple20x20Filled'
+import { cluesRightBottom15x15 } from '@/lib/image/benchmarks/fixtures/cluesRightBottom15x15'
 
-export const OCR_FIXTURES: OcrFixture[] = [freePicross2c, picross05393]
+/** Toutes les images avec solution vérifiée (page de debug « fixtures »). */
+export const OCR_FIXTURES: OcrFixture[] = [
+  freePicross2c,
+  picross05393,
+  picross05393Marked,
+  easyPicross10x10,
+  easyPicross10x10Small,
+  pixel5x5Tiny,
+  djape30x20,
+  cthulhu20x20,
+  purple20x20Filled,
+  cluesRightBottom15x15,
+]
 
-export type { OcrFixture }
+/** Sous-ensemble utilisable par le banc OCR actuel (coins de cadrage connus). */
+export const BENCH_FIXTURES: BenchFixture[] = OCR_FIXTURES.filter(
+  (f): f is BenchFixture => f.defaultCorners !== undefined,
+)
+
+export type { BenchFixture, ClueLayout, OcrFixture } from '@/lib/image/benchmarks/types'

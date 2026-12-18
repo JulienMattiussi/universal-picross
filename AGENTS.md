@@ -43,7 +43,16 @@ src/
 │   │   ├── gridDetection.ts    # Détection de grille (dark, extended, bandes, hue)
 │   │   ├── gridBounds.ts       # Détection des bornes (dark + edge scan)
 │   │   ├── cellExtraction.ts   # Découpe des cases
-│   │   ├── ocr.ts              # Reconnaissance OCR Tesseract
+│   │   ├── ocr.ts              # Reconnaissance OCR (banque apprise → Tesseract → templates)
+│   │   ├── templateMatch.ts, hausdorffMatch.ts, templateBank.ts  # Matching de chiffres
+│   │   ├── learnedBank.ts, bankRegistry.ts, bankPacks/           # Banques apprises par jeu
+│   │   ├── debugLog.ts         # Logs du mode diagnostic
+│   │   ├── benchmarks/         # Corpus OCR et banc de mesure
+│   │   │   ├── types.ts        # OcrFixture, BenchFixture, ClueLayout
+│   │   │   ├── fixtures/       # Une fixture par image (solution transcrite)
+│   │   │   ├── checkFixture.ts # Contrôle d'une transcription (totaux, unicité)
+│   │   │   ├── runner.ts       # Banc OCR (méthodes génériques par blob)
+│   │   │   └── index.ts        # OCR_FIXTURES, BENCH_FIXTURES
 │   │   └── index.ts            # Ré-exports publics
 │   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
 │   ├── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
@@ -68,11 +77,15 @@ src/
 │   ├── solver/          # SolverPanel
 │   ├── importer/        # ImageUploader, CameraCapture, CornerSelector, GridMosaic,
 │   │                    # GridCorrector, ClueValidator, ImportPanel
-│   └── photoToPuzzle/   # PhotoToPuzzlePanel, PixelPreview
+│   ├── photoToPuzzle/   # PhotoToPuzzlePanel, PixelPreview
+│   └── benchmark/       # FixtureBoard (grille en lecture seule pour la relecture)
 └── pages/
     ├── HomePage.tsx     # 4 actions : image, photo, photo→puzzle, génération
     ├── GamePage.tsx     # Import/photo→puzzle + jeu, breadcrumb retour
-    └── OptionsPage.tsx  # Langue, dark mode, mode offline
+    ├── OptionsPage.tsx  # Langue, dark mode, mode offline
+    ├── OcrBenchmarkPage.tsx   # Debug : banc OCR
+    ├── FixtureReviewPage.tsx  # Debug : relecture des fixtures
+    └── TemplatesPage.tsx      # Debug : banque de templates
 tests/
 ├── unit/          # Vitest — logique pure + i18n
 ├── component/     # Vitest + Testing Library
@@ -200,7 +213,8 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Mode diagnostic
 - Activé / désactivé par **Ctrl+D**.
-- Chip `debug` en position `fixed` top-right dans `App.tsx`.
+- Chips `ocr-bench`, `fixtures` et `templates` en position `fixed` top-right dans `App.tsx` (composant `DebugChip`).
+- Les pages de debug ne passent pas par l'i18n (texte en français en dur).
 - En mode debug, les fonctions de traitement d'image logguent dans la console du navigateur :
   - `[bounds]` : détection des bornes de la grille (stratégie dark, edge scan, positions, consensus).
   - `[grid]` : extraction des cases (isColor, stratégies de détection, dimensions, analyse de bandes).
@@ -273,6 +287,14 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Cases vides : `'unknown'` ou `'marked'` acceptés — seul `'filled'` interdit.
 - Vérifiée à chaque `fillCell` et `applyGrid`.
 - Animation : confettis + "Bravo !" ou "Tricheur !".
+
+### Corpus OCR : ajouter un picross au banc
+Chaque image du corpus a sa **solution transcrite à la main** (vérité terrain), qui doit être sûre avant de mesurer quoi que ce soit.
+1. Copier l'image dans `public/test-fixtures/<id>.<ext>` (ce dossier est déployé avec l'application).
+2. Créer `src/lib/image/benchmarks/fixtures/<nom>.ts` (type `OcrFixture`) : `rowClues` de haut en bas, `colClues` de gauche à droite, chaque indice dans l'ordre de lecture. Une ligne vide s'écrit `[0]`. `clueLayout: 'bottom-right'` si les indices sont à droite et en bas. `defaultCorners` seulement si l'on veut la passer au banc OCR actuel (`BENCH_FIXTURES`).
+3. L'ajouter à `OCR_FIXTURES` dans `benchmarks/index.ts`.
+4. Vérifier : `tests/unit/fixtures.test.ts` contrôle chaque fixture (totaux lignes = colonnes, indices qui tiennent dans la grille, solution unique). Une faute de lecture casse presque toujours l'un des trois.
+5. Relire visuellement : mode debug (Ctrl+D) → chip `fixtures`, qui affiche l'image, la grille reconstruite dans la même disposition et la grille résolue (le dessin obtenu doit avoir un sens).
 
 ### Tests
 - **Toute logique dans `src/lib/`** doit avoir des tests unitaires dans `tests/unit/`.

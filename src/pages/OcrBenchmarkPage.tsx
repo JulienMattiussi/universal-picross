@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import CornerSelector from '@/components/importer/CornerSelector'
-import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
+import { BENCH_FIXTURES, type BenchFixture } from '@/lib/image/benchmarks'
 import {
   runOcrBenchmark,
   type BenchmarkReport,
@@ -234,8 +234,8 @@ function MethodStat({
 }
 
 export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
-  const [fixtureId, setFixtureId] = useState<string>(OCR_FIXTURES[0].id)
-  const fixture: OcrFixture = OCR_FIXTURES.find((f) => f.id === fixtureId) ?? OCR_FIXTURES[0]
+  const [fixtureId, setFixtureId] = useState<string>(BENCH_FIXTURES[0].id)
+  const fixture: BenchFixture = BENCH_FIXTURES.find((f) => f.id === fixtureId) ?? BENCH_FIXTURES[0]
 
   const [phase, setPhase] = useState<Phase>('init')
   const [imageData, setImageData] = useState<ImageData | null>(null)
@@ -265,7 +265,7 @@ export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
   }, [fixture.imageUrl])
 
   const handleSelectFixture = (id: string) => {
-    const next = OCR_FIXTURES.find((f) => f.id === id)
+    const next = BENCH_FIXTURES.find((f) => f.id === id)
     if (!next || id === fixtureId) return
     setFixtureId(id)
     setCorners(next.defaultCorners)
@@ -365,9 +365,9 @@ export default function OcrBenchmarkPage({ onBack }: OcrBenchmarkPageProps) {
         <div />
       </header>
 
-      {OCR_FIXTURES.length > 1 && (
+      {BENCH_FIXTURES.length > 1 && (
         <div className="flex gap-2 flex-wrap">
-          {OCR_FIXTURES.map((f) => (
+          {BENCH_FIXTURES.map((f) => (
             <button
               key={f.id}
               onClick={() => handleSelectFixture(f.id)}

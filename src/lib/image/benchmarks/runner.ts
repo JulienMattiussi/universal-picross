@@ -1,4 +1,4 @@
-import type { OcrFixture } from '@/lib/image/benchmarks/freePicross2c'
+import type { BenchFixture } from '@/lib/image/benchmarks/types'
 import type { GridCellsResult, Point } from '@/lib/image/types'
 import { extractGridCells } from '@/lib/image/cellExtraction'
 import { loadImageFromUrl } from '@/lib/image/ocr'
@@ -47,7 +47,7 @@ export interface MethodStats {
 }
 
 export interface BenchmarkReport {
-  fixture: OcrFixture
+  fixture: BenchFixture
   imageWidth: number
   imageHeight: number
   cornersUsed: [Point, Point]
@@ -114,7 +114,7 @@ export interface RunnerOptions {
 }
 
 export async function runOcrBenchmark(
-  fixture: OcrFixture,
+  fixture: BenchFixture,
   options: RunnerOptions = {},
 ): Promise<BenchmarkReport> {
   const img = await loadImageFromUrl(fixture.imageUrl)
