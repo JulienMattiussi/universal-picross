@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
 import { decodeClues } from '@/lib/recognition/decode'
+import { detectGridLattice } from '@/lib/recognition/gridLattice'
 import { loadRaster } from './loadRaster'
+import { writeLatticeOverlay } from './overlay'
 import { simulateOcr } from '../helpers/simulateOcr'
 
 /**
  * Banc de reconnaissance (`make bench`) : un tableau par étape du pipeline, sur tout le corpus.
- * Les étapes A à C (détection de grille, découpage, lecture des chiffres) s'y ajouteront au fur
- * et à mesure ; l'étape D (décodage sous contraintes) est mesurée sur un OCR simulé.
+ * L'étape A (détection de la grille) est mesurée sur les images ; B et C (découpage, lecture des
+ * chiffres) s'y ajouteront ; l'étape D (décodage sous contraintes) est mesurée sur un OCR simulé.
  */
 
 const print = (text: string) => process.stdout.write(`${text}\n`)
@@ -35,6 +37,38 @@ describe('banc de reconnaissance', () => {
     }
     print('\nCorpus')
     print(table(['fixture', 'grille', 'image (px)'], rows))
+  })
+
+  it('étape A : détection de la grille', async () => {
+    // BENCH_OVERLAY_DIR=/chemin make bench : écrit les traits détectés sur chaque image
+    const overlayDir = process.env.BENCH_OVERLAY_DIR
+    const rows: (string | number)[][] = []
+    let correct = 0
+    for (const f of OCR_FIXTURES) {
+      const raster = await loadRaster(f.imageUrl)
+      const start = performance.now()
+      const lattice = detectGridLattice(raster)
+      const ms = performance.now() - start
+      const expectedLayout = f.clueLayout ?? 'top-left'
+      const sizeOk = lattice?.cols === f.size.cols && lattice?.rows === f.size.rows
+      const layoutOk = lattice?.clueLayout === expectedLayout
+      if (sizeOk && layoutOk) correct++
+      rows.push([
+        f.id,
+        `${f.size.cols}×${f.size.rows}`,
+        lattice ? `${lattice.cols}×${lattice.rows}` : 'rien',
+        sizeOk ? 'oui' : 'NON',
+        lattice ? lattice.clueLayout : '-',
+        layoutOk ? 'oui' : 'NON',
+        ms.toFixed(0),
+      ])
+      if (overlayDir && lattice) {
+        await writeLatticeOverlay(f.imageUrl, lattice, `${overlayDir}/${f.id}.png`)
+      }
+    }
+    print('\nÉtape A : détection de la grille')
+    print(table(['fixture', 'attendu', 'détecté', 'taille ok', 'indices', 'côté ok', 'ms'], rows))
+    print(`  Grilles correctement détectées : ${correct}/${OCR_FIXTURES.length}`)
   })
 
   it('étape D : décodage sous contraintes sur un OCR simulé', () => {

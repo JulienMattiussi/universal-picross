@@ -56,6 +56,9 @@ src/
 │   │   └── index.ts            # Ré-exports publics
 │   ├── recognition/            # Nouveau pipeline de reconnaissance (sans DOM, cf. plus bas)
 │   │   ├── types.ts            # Raster, LineHypothesis, ClueHypotheses, DecodeResult
+│   │   ├── raster.ts           # Luminance d'un Raster
+│   │   ├── edgeMap.ts          # Carte des contrastes d'un axe (courses, couverture)
+│   │   ├── gridLattice.ts      # Étape A : détection de la grille (traits, pas, côté des indices)
 │   │   └── decode.ts           # Étape D : décodage des indices sous contraintes
 │   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
 │   ├── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
@@ -294,12 +297,13 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Animation : confettis + "Bravo !" ou "Tricheur !".
 
 ### Nouveau pipeline de reconnaissance (`src/lib/recognition/`)
-Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. Seule D existe pour l'instant.
+Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. A et D existent pour l'instant.
 - **Sans DOM** : tout travaille sur un `Raster` (RGBA, compatible `ImageData`), jamais sur un canvas ou une image HTML. Le même code tourne dans le navigateur, un Web Worker et Node (banc).
 - **Les étapes amont produisent des hypothèses, pas une seule lecture** : pour chaque ligne et colonne, plusieurs indices possibles avec leur log-probabilité (`ClueHypotheses`), y compris les découpages ambigus ("22" ou "2 2").
 - **`decodeClues`** choisit la combinaison la plus probable dont les indices tiennent dans les lignes, dont les totaux lignes et colonnes sont égaux, et dont le puzzle a une solution unique. Les combinaisons sont parcourues par coût croissant ; le contrôle des totaux, gratuit, filtre avant le solveur.
 - **Statuts** : `verified` seulement si aucune autre combinaison valide n'est proche (marge ln 20) et si chaque ligne a été lue avec assurance (poids >= 0.9). Sinon `needs-review`, avec `doubtfulLines` (toujours les lignes corrigées) et `alternatives` : l'interface devra faire confirmer ces lignes. `verified` n'est pas une certitude : des erreurs qui se compensent peuvent former un autre puzzle valide, et sa fiabilité dépend de la calibration des probabilités de l'OCR.
-- **Banc** (`make bench`) : un tableau par étape sur tout le corpus. L'étape D y est mesurée sur un OCR simulé (`tests/helpers/simulateOcr.ts`) ; il échoue si une lecture fausse est validée comme sûre.
+- **`detectGridLattice`** (étape A) trouve la grille sans clic, par sa régularité : traits = contrastes qui courent longtemps (un chiffre est court), suites de traits à pas constant (case d'au moins 9 px), puis couple de suites qui se croisent (chaque trait couvre l'étendue de l'autre axe). Les traits faibles en bordure (bords de chiffres alignés, bandeaux décoratifs) sont retirés, une suite qui saute un trait sur deux est écartée. Rend la position de chaque trait et le côté des indices (encre hors de la grille).
+- **Banc** (`make bench`) : un tableau par étape sur tout le corpus. L'étape D y est mesurée sur un OCR simulé (`tests/helpers/simulateOcr.ts`) ; il échoue si une lecture fausse est validée comme sûre. `BENCH_OVERLAY_DIR=<dossier> make bench` dessine en plus la grille détectée sur chaque image (à regarder : un compte de cases juste ne garantit pas des traits bien placés).
 
 ### Corpus OCR : ajouter un picross au banc
 Chaque image du corpus a sa **solution transcrite à la main** (vérité terrain), qui doit être sûre avant de mesurer quoi que ce soit.
