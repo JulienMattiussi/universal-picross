@@ -33,7 +33,7 @@ src/
 ├── lib/                   # Logique pure, zéro React
 │   ├── types.ts
 │   ├── clues.ts                # Calcul d'indices + getClueStatuses
-│   ├── solver.ts
+│   ├── solver.ts               # solve + countSolutions (unicité)
 │   ├── generator.ts            # generatePuzzle (async, Web Worker)
 │   ├── generatorWorker.ts      # Worker dédié à la génération
 │   ├── image/                  # Traitement d'image (modulaire)
@@ -193,6 +193,8 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Solveur
 - L'algorithme : **propagation de contraintes itérative** en premier, **backtracking** en fallback.
+- La résolution d'une ligne (`solveLine`) est une **programmation dynamique** sur les états (blocs posés, prochaine case libre) : ne jamais revenir à l'énumération de tous les placements, combinatoire sur les lignes longues (plusieurs secondes sur un 30×20).
+- `countSolutions(puzzle, limit = 2)` compte les solutions en s'arrêtant à `limit` : `=== 1` signifie solution unique.
 - Le solveur est synchrone — utilisé sur le thread principal (bouton "Résoudre") et dans les Web Workers (génération, photo→puzzle).
 - Quand utilisé via le bouton, `cheated = true` → victoire affiche "Tricheur !".
 
