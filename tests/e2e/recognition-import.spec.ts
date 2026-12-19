@@ -45,7 +45,7 @@ async function expectFixtureClues(page: Page, fixture: OcrFixture) {
   }
 }
 
-test.describe('Import par la nouvelle reconnaissance', () => {
+test.describe('Import d’un picross par la reconnaissance', () => {
   test('capture d’écran : grille trouvée seule, indices lus justes, partie lancée', async ({
     page,
   }) => {

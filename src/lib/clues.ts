@@ -41,15 +41,6 @@ export function computeClues(grid: SolutionGrid): Clues {
 }
 
 /**
- * Calcule la longueur minimale d'une ligne pour un indice donné.
- * Ex: [3, 1] → 3 + 1 + 1 (espace) = 5
- */
-export function minLineLength(clue: Clue): number {
-  if (clue.length === 1 && clue[0] === 0) return 0
-  return clue.reduce((sum, n) => sum + n, 0) + (clue.length - 1)
-}
-
-/**
  * Positions de départ encore possibles de chaque bloc d'une ligne, compte tenu des cases jouées
  * (`true` remplie, `false` vide ou croix, `null` inconnue) : le bloc y tient, et les autres blocs
  * peuvent se placer avant et après en couvrant toutes les cases remplies.

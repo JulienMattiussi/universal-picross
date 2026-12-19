@@ -16,7 +16,6 @@ interface GameStore {
    */
   history: PlayGrid[]
 
-  // Actions
   loadPuzzle: (puzzle: PicrossPuzzle, libraryId?: string | null) => void
   fillCell: (row: number, col: number) => void
   markCell: (row: number, col: number) => void

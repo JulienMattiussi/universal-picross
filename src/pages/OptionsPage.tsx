@@ -24,7 +24,6 @@ export default function OptionsPage({ onBack }: OptionsPageProps) {
       </header>
 
       <div className="w-full max-w-sm flex flex-col gap-4">
-        {/* Langue */}
         <div className="flex flex-col gap-3 p-4 bg-surface-card rounded-xl border border-brd shadow-sm">
           <label className="text-sm font-medium text-txt-secondary">{t.options.language}</label>
           <select
@@ -39,8 +38,6 @@ export default function OptionsPage({ onBack }: OptionsPageProps) {
             ))}
           </select>
         </div>
-
-        {/* Mode sombre */}
         <div className="flex flex-col gap-3 p-4 bg-surface-card rounded-xl border border-brd shadow-sm">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-txt-secondary">{t.options.darkMode}</label>

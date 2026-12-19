@@ -62,8 +62,7 @@ describe('détection de victoire — puzzle importé', () => {
   beforeEach(() => freshStore())
 
   it('passe à "solved" quand la solution est obtenue par le solveur après injection des indices', () => {
-    // Simule le flux handleValidationComplete :
-    // on part d'une grille vide, on injecte les vrais indices, puis on résout.
+    // Comme un import : seuls les indices sont connus, la solution vient du solveur
     const realSolution = [
       [true, true, false],
       [false, true, true],
@@ -74,7 +73,6 @@ describe('détection de victoire — puzzle importé', () => {
     const puzzle = puzzleFromSolution(emptyGrid)
     puzzle.clues = computeClues(realSolution)
 
-    // Comme puzzleFromClues (import d'un picross) : la solution vient du solveur
     const solved = solve(puzzle)
     expect(solved).not.toBeNull()
     if (solved) puzzle.solution = solved

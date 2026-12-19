@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  computeLineClue,
-  computeClues,
-  feasibleStarts,
-  minLineLength,
-  getClueStatuses,
-} from '@/lib/clues'
+import { computeLineClue, computeClues, feasibleStarts, getClueStatuses } from '@/lib/clues'
 import type { CellState } from '@/lib/types'
 
 describe('computeLineClue', () => {
@@ -82,24 +76,6 @@ describe('computeClues', () => {
     const clues = computeClues(grid)
     expect(clues.rows).toEqual([[2], [2]])
     expect(clues.cols).toEqual([[2], [2]])
-  })
-})
-
-describe('minLineLength', () => {
-  it('retourne 0 pour [0]', () => {
-    expect(minLineLength([0])).toBe(0)
-  })
-
-  it('retourne la longueur pour [3]', () => {
-    expect(minLineLength([3])).toBe(3)
-  })
-
-  it('retourne longueur + espaces pour [3, 1]', () => {
-    expect(minLineLength([3, 1])).toBe(5) // 3 + 1 espace + 1
-  })
-
-  it('retourne la bonne valeur pour [1, 1, 1]', () => {
-    expect(minLineLength([1, 1, 1])).toBe(5) // 1+1+1 + 2 espaces
   })
 })
 

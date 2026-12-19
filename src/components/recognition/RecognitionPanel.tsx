@@ -42,10 +42,10 @@ interface RecognitionPanelProps {
 }
 
 /**
- * Import d'un picross depuis une image (nouveau pipeline, src/lib/recognition) : un écran annonce
- * la reconnaissance (la grille est déjà cherchée pendant ce temps), puis la grille est trouvée seule ou montrée en deux touches, confirmée, puis ses indices sont lus. Une lecture
- * sûre lance la partie ; sinon, les lignes douteuses sont à confirmer. Tout le calcul tourne dans
- * un worker.
+ * Import d'un picross depuis une image (src/lib/recognition) : un écran annonce la reconnaissance
+ * (la grille est déjà cherchée pendant ce temps), puis la grille est trouvée seule ou montrée en
+ * deux touches, confirmée, puis ses indices sont lus. Une lecture sûre lance la partie ; sinon,
+ * les lignes douteuses sont à confirmer. Tout le calcul tourne dans un worker.
  */
 export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   const t = useTranslation()

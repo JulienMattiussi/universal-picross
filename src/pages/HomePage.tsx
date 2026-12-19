@@ -82,7 +82,6 @@ export default function HomePage({ onImport, onGenerated, onOptions, onLibrary }
       </header>
 
       <div className="w-full max-w-sm flex flex-col gap-4">
-        {/* Loader de génération */}
         {generating ? (
           <div className="flex flex-col items-center gap-4 p-8 bg-surface-card rounded-xl border border-brd shadow-sm">
             <Spinner />

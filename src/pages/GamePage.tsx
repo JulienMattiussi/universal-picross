@@ -91,12 +91,9 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
 
   return (
     <main className="flex flex-col items-center gap-6 py-6 px-4 min-h-svh">
-      {/* Breadcrumb */}
       <div className="w-full max-w-2xl">
         <BackButton onClick={onBack} label={t.common.back} />
       </div>
-
-      {/* Flux import */}
       {showImport && (
         <div className="w-full max-w-sm">
           {importMode === 'photo' ? (
@@ -106,14 +103,9 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
           )}
         </div>
       )}
-
-      {/* Jeu */}
       {puzzle && importDone && (
         <>
-          {/* Animation de victoire */}
           {status === 'solved' && <VictoryOverlay cheated={cheated} time={formatted} />}
-
-          {/* Barre supérieure */}
           <div className="flex items-center justify-between w-full max-w-2xl">
             <span className="font-mono text-lg text-txt-secondary">{formatted}</span>
             {status === 'solved' && (
@@ -134,8 +126,6 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
               </Button>
             </div>
           </div>
-
-          {/* Plateau */}
           {/* Chaque geste sur la grille commence ici : ce qu'il change s'annule d'un coup */}
           <div
             ref={boardRef}
@@ -152,11 +142,7 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
               inputMode={inputMode}
             />
           </div>
-
-          {/* Toggle fill / mark / erase */}
           <InputModeToggle value={inputMode} onChange={setInputMode} />
-
-          {/* Solveur */}
           <div className="w-full max-w-sm">
             <SolverPanel />
           </div>
