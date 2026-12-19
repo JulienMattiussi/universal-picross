@@ -1,5 +1,5 @@
 import { computeClues } from './clues'
-import type { PhotoGrid } from './photoToPuzzle'
+import type { PhotoGrid } from './photoDrawing'
 import { countSolutions, deduce } from './solver'
 import type { PicrossPuzzle, SolutionGrid } from './types'
 

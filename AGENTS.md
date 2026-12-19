@@ -65,8 +65,9 @@ src/
 │   │   ├── recognizePuzzle.ts  # Les étapes telles que l'interface les enchaîne, contrôle des indices
 │   │   ├── recognitionWorker.ts   # Worker : toute la reconnaissance hors du fil de l'interface
 │   │   └── recognitionSession.ts  # Client du worker (une session par image)
-│   ├── photoToPuzzle.ts        # Conversion image → dessin (grille + écart au seuil de chaque case)
+│   ├── photoDrawing.ts         # Photo → dessin : luminosité des cases, réglages, nettoyage
 │   ├── photoUniqueness.ts      # Retouche du dessin pour une solution unique
+│   ├── photoToPuzzle.ts        # Client du worker de retouche
 │   └── photoToPuzzleWorker.ts  # Worker : lance la retouche hors du fil de l'interface
 ├── store/
 │   ├── gameStore.ts     # Zustand — état de jeu (puzzle, grid, status, cheated)
@@ -89,7 +90,7 @@ src/
 │   ├── capture/         # ImageUploader, CameraCapture (source d'une image)
 │   ├── recognition/     # RecognitionPanel (import d'un picross), RecognitionSteps, GridTapSelector,
 │   │                    # GridPreview, GridIcon, ClueReview, RasterCanvas, Duration
-│   ├── photoToPuzzle/   # PhotoToPuzzlePanel, PixelPreview
+│   ├── photoToPuzzle/   # PhotoToPuzzlePanel, DrawingControls, PixelPreview
 │   └── benchmark/       # FixtureBoard (grille en lecture seule pour la relecture)
 └── pages/
     ├── HomePage.tsx     # 4 actions : image, photo, photo→puzzle, génération
@@ -230,11 +231,12 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Dans l'import d'un picross, la lecture des indices est toujours montrée, même sûre.
 
 ### Photo vers puzzle
-- Flux séparé de l'import d'un picross, avec `PhotoToPuzzlePanel` et `photoToPuzzle.ts`.
-- Pipeline : choix source (image/caméra) → choix taille (5-20) → crop carré → luminosité moyenne de chaque case → seuil d'Otsu (à mi-chemin des moyennes des deux classes) → preview → unicité (Web Worker) → jeu. Sans DOM : travaille sur un `Raster`, comme la reconnaissance.
-- `imageToPhotoGrid()` rend le dessin et, pour chaque case, l'écart de sa luminosité au seuil (`margin`) : une case proche du seuil peut changer sans que le dessin change visiblement.
-- `adjustForUniqueness()` (dans le worker lancé par `processPhotoToPuzzle()`) : tant que le solveur trouve plusieurs solutions, inverse, parmi les cases que la logique ligne par ligne laisse indécises (`deduce` du solveur), celle dont l'écart au seuil est le plus petit, jamais deux fois la même. Si l'unicité n'est pas atteinte, l'interface propose de jouer quand même le puzzle retouché.
-- `PixelPreview` : prévisualisation de la grille en noir/blanc.
+- Flux séparé de l'import d'un picross, avec `PhotoToPuzzlePanel` et `photoDrawing.ts`. Sans DOM : travaille sur un `Raster`, comme la reconnaissance (l'image est d'abord réduite à 800 px de côté).
+- Pipeline : choix source (image/caméra) → aperçu réglable → unicité (Web Worker) → dessin retouché montré s'il a changé → jeu.
+- **Aperçu réglable** (`DrawingControls`), recalculé à chaque réglage : taille (5-20), remplissage (seuil de luminosité ; le curseur va toujours de peu à beaucoup de cases remplies), inversion (remplir les zones claires), effacement des points isolés et des trous d'une case (`cleanDrawing`). Départ : seuil d'Otsu à mi-chemin des moyennes des deux classes, la classe majoritaire est le fond. On ne peut jouer qu'entre 10 % et 90 % de cases remplies.
+- `measureCells()` donne la luminosité moyenne de chaque case du carré centré ; `drawPhoto()` en tire le dessin et, pour chaque case, l'écart au seuil (`margin`) : une case proche du seuil peut changer sans que le dessin change visiblement.
+- `adjustForUniqueness()` (dans le worker lancé par `processPhotoToPuzzle()`) : tant que le solveur trouve plusieurs solutions, inverse, parmi les cases que la logique ligne par ligne laisse indécises (`deduce` du solveur), celle dont l'écart au seuil est le plus petit, jamais deux fois la même. Les cases changées sont montrées en orange avant de jouer ; si l'unicité n'est pas atteinte, l'interface propose de jouer quand même.
+- `PixelPreview` : prévisualisation de la grille en noir/blanc, cases à faire ressortir en orange.
 
 ### Mode hors-ligne
 - PWA (`vite-plugin-pwa`) : assets pré-cachés par le Service Worker.

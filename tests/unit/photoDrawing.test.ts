@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { computeClues } from '@/lib/clues'
-import { imageToPhotoGrid, otsuThreshold, type PhotoGrid } from '@/lib/photoToPuzzle'
+import {
+  cleanDrawing,
+  defaultDrawSettings,
+  drawPhoto,
+  measureCells,
+  otsuThreshold,
+  type PhotoGrid,
+} from '@/lib/photoDrawing'
 import { adjustForUniqueness } from '@/lib/photoUniqueness'
 import { countSolutions, deduce } from '@/lib/solver'
 import type { Raster } from '@/lib/recognition/types'
@@ -25,7 +32,13 @@ function rectImage(
   return { width, height, data }
 }
 
-describe('imageToPhotoGrid', () => {
+/** Dessin avec les réglages de départ, comme l'aperçu le montre d'abord. */
+function imageToPhotoGrid(image: Raster, gridSize: number): PhotoGrid {
+  const cells = measureCells(image, gridSize)
+  return drawPhoto(cells, { ...defaultDrawSettings(cells), clean: false })
+}
+
+describe('dessin par défaut', () => {
   it('garde le carré centré et remplit les cases du sujet sombre sur fond clair', () => {
     // 40×30 : le carré centré va de x=5 à x=35 ; le sujet en occupe la case du milieu
     const { solution, margin } = imageToPhotoGrid(rectImage(40, 30, [15, 10, 25, 20], 240, 20), 3)
@@ -48,6 +61,54 @@ describe('imageToPhotoGrid', () => {
     const { margin } = imageToPhotoGrid(rectImage(30, 30, [10, 0, 25, 30], 240, 20), 3)
     expect(margin[0][2]).toBeLessThan(margin[0][1])
     expect(margin[0][2]).toBeLessThan(margin[0][0])
+  })
+})
+
+describe('drawPhoto', () => {
+  const cells = [
+    [0.9, 0.9, 0.9],
+    [0.9, 0.1, 0.4],
+    [0.9, 0.9, 0.9],
+  ]
+
+  it('remplit les cases sombres ou, inversé, les claires', () => {
+    const dark = drawPhoto(cells, { threshold: 0.5, fillDark: true, clean: false })
+    expect(dark.solution[1]).toEqual([false, true, true])
+    const light = drawPhoto(cells, { threshold: 0.5, fillDark: false, clean: false })
+    expect(light.solution[1]).toEqual([true, false, false])
+  })
+
+  it('suit le seuil choisi', () => {
+    const { solution, margin } = drawPhoto(cells, { threshold: 0.3, fillDark: true, clean: false })
+    expect(solution[1]).toEqual([false, true, false])
+    expect(margin[1][2]).toBeCloseTo(0.1)
+  })
+})
+
+describe('cleanDrawing', () => {
+  it('efface les points isolés et bouche les trous d’une case', () => {
+    expect(
+      cleanDrawing([
+        [false, false, false, false],
+        [false, true, false, false],
+        [false, false, true, true],
+        [false, true, false, true],
+      ]),
+    ).toEqual([
+      [false, false, false, false],
+      [false, false, false, false],
+      [false, false, true, true],
+      [false, false, true, true],
+    ])
+  })
+
+  it('garde les traits d’une case de large', () => {
+    const line = [
+      [false, true, false],
+      [false, true, false],
+      [false, true, false],
+    ]
+    expect(cleanDrawing(line)).toEqual(line)
   })
 })
 

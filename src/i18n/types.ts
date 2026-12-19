@@ -99,10 +99,15 @@ export interface TranslationKeys {
     title: string
     titleDesc: string
     chooseSize: string
-    convert: string
     processing: string
     preview: string
     previewDesc: string
+    fill: string
+    invert: string
+    clean: string
+    ready: string
+    /** {count} : nombre de cases changées par la retouche */
+    retouched: string
     confirmAndPlay: string
     notUnique: string
     playAnyway: string
