@@ -27,7 +27,13 @@ export default function CameraCapture({ onCapture }: CameraCaptureProps) {
 
       {isStreaming ? (
         <>
-          <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted />
+          {/* Hauteur limitée : en portrait, l'aperçu pousserait les boutons hors de l'écran */}
+          <video
+            ref={videoRef}
+            className="w-full max-h-[45svh] object-contain rounded-lg bg-black"
+            playsInline
+            muted
+          />
           <div className="flex gap-2">
             <Button onClick={handleCapture} className="flex-1">
               {t.camera.capture}
