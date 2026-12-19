@@ -35,6 +35,7 @@ src/
 │   ├── solver.ts               # solve + countSolutions (unicité)
 │   ├── generator.ts            # generatePuzzle (async, Web Worker)
 │   ├── generatorWorker.ts      # Worker dédié à la génération
+│   ├── uniqueness.ts           # Retouche d'une grille pour une solution unique (générateur, photo)
 │   ├── runWorker.ts            # Calcul ponctuel dans un Web Worker, annulable
 │   ├── corpus/                 # Corpus de reconnaissance : images avec solution transcrite
 │   │   ├── types.ts            # OcrFixture, ClueLayout, GridShape
@@ -67,7 +68,6 @@ src/
 │   │   ├── recognitionWorker.ts   # Worker : toute la reconnaissance hors du fil de l'interface
 │   │   └── recognitionSession.ts  # Client du worker (une session par image)
 │   ├── photoDrawing.ts         # Photo → dessin : luminosité des cases, réglages, nettoyage
-│   ├── photoUniqueness.ts      # Retouche du dessin pour une solution unique
 │   ├── photoToPuzzle.ts        # Client du worker de retouche
 │   ├── photoToPuzzleWorker.ts  # Worker : lance la retouche hors du fil de l'interface
 │   ├── library.ts              # Picrossothèque : entrée, résultats (statut, meilleur temps), durées
@@ -223,7 +223,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Générateur
 - `generatePuzzle()` est **asynchrone** et tourne dans un **Web Worker** (`generatorWorker.ts`).
-- La boucle génère des grilles aléatoires et appelle `solve()` pour vérifier l'unicité — `solve()` étant synchrone et coûteux sur les grosses grilles (20×20), le Web Worker est indispensable.
+- `generateUniquePuzzle` (dans le worker) tire une grille au hasard et la retouche (`adjustForUniqueness`, sans solveur complet) jusqu'à ce que la logique ligne par ligne suffise : solution unique, trouvable sans deviner. Ne jamais tester l'unicité en comparant `solve()` à la grille tirée : le solveur rend une solution, pas la preuve qu'elle est seule. Le calcul est synchrone et peut durer sur les grandes grilles : le Web Worker est indispensable.
 - Accepte un `AbortSignal` : l'annulation appelle `worker.terminate()` instantanément. Les calculs ponctuels dans un worker (génération, retouche de photo vers puzzle) passent par `runWorker` (`src/lib/runWorker.ts`) ; la reconnaissance garde son propre client (`RecognitionSession`), qui sert plusieurs requêtes.
 - HomePage affiche un spinner pendant la génération avec un bouton Annuler.
 - **Règle critique** : ne jamais remettre `solve()` ou la boucle de génération sur le thread principal — même avec `setTimeout` ou `await`, un `solve()` synchrone de plusieurs secondes gèle le navigateur et empêche l'UI de réagir.
@@ -246,7 +246,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Pipeline : choix source (image/caméra) → aperçu réglable → unicité (Web Worker) → dessin retouché montré s'il a changé → jeu.
 - **Aperçu réglable** (`DrawingControls`), recalculé à chaque réglage : taille (5-20), remplissage (seuil de luminosité ; le curseur va toujours de peu à beaucoup de cases remplies), inversion (remplir les zones claires), effacement des points isolés et des trous d'une case (`cleanDrawing`). Départ : seuil d'Otsu à mi-chemin des moyennes des deux classes, la classe majoritaire est le fond. On ne peut jouer qu'entre 10 % et 90 % de cases remplies.
 - `measureCells()` donne la luminosité moyenne de chaque case du carré centré ; `drawPhoto()` en tire le dessin et, pour chaque case, l'écart au seuil (`margin`) : une case proche du seuil peut changer sans que le dessin change visiblement.
-- `adjustForUniqueness()` (dans le worker lancé par `processPhotoToPuzzle()`) : tant que le solveur trouve plusieurs solutions, inverse, parmi les cases que la logique ligne par ligne laisse indécises (`deduce` du solveur), celle dont l'écart au seuil est le plus petit, jamais deux fois la même. Les cases changées sont montrées en orange avant de jouer ; si l'unicité n'est pas atteinte, l'interface propose de jouer quand même.
+- `adjustForUniqueness()` (`uniqueness.ts`, dans le worker lancé par `processPhotoToPuzzle()`, avec `stopWhenUnique` : moins de cases changées, au prix du solveur complet à chaque tour) : tant que le solveur trouve plusieurs solutions, inverse, parmi les cases que la logique ligne par ligne laisse indécises (`deduce` du solveur), celle dont l'écart au seuil est le plus petit, jamais deux fois la même. Les cases changées sont montrées en orange avant de jouer ; si l'unicité n'est pas atteinte, l'interface propose de jouer quand même.
 - `PixelPreview` : prévisualisation de la grille en noir/blanc, cases à faire ressortir en orange.
 
 ### Picrossothèque
@@ -260,8 +260,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Tout fonctionne hors ligne, import compris : la reconnaissance et les poids de son réseau sont dans le bundle.
 
 ### Détection de victoire
-- `checkWin` compare case par case contre `puzzle.solution`.
-- Cases vides : `'unknown'` ou `'marked'` acceptés — seul `'filled'` interdit.
+- `checkWin` compare les indices des cases remplies à ceux du puzzle : toute grille qui respecte les indices gagne, même différente de `puzzle.solution` (puzzle ambigu joué quand même).
 - Vérifiée à chaque `fillCell` et `applyGrid`.
 - `VictoryOverlay` : carte de victoire (gerbe de confettis, emoji, temps de résolution, bouton Continuer) ou version taquine "Tricheur !" sans confettis. Animations dans `index.css`, coupées si `prefers-reduced-motion`.
 

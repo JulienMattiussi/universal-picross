@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { computeClues } from '@/lib/clues'
 import type { CellState, GameStatus, PicrossPuzzle, PlayGrid } from '@/lib/types'
 
 interface GameStore {
@@ -32,14 +33,13 @@ function makeEmptyGrid(rows: number, cols: number): PlayGrid {
   return Array.from({ length: rows }, () => Array<CellState>(cols).fill('unknown'))
 }
 
+/**
+ * Gagné quand les cases remplies respectent tous les indices : une autre grille que la solution
+ * enregistrée compte aussi (puzzle ambigu joué quand même, solution d'un import).
+ */
 function checkWin(grid: PlayGrid, puzzle: PicrossPuzzle): boolean {
-  if (!puzzle.solution) return false
-  return grid.every((row, r) =>
-    row.every((cell, c) => {
-      const shouldBeFilled = puzzle.solution![r][c]
-      return shouldBeFilled ? cell === 'filled' : cell !== 'filled'
-    }),
-  )
+  const played = computeClues(grid.map((row) => row.map((cell) => cell === 'filled')))
+  return JSON.stringify(played) === JSON.stringify(puzzle.clues)
 }
 
 const MAX_HISTORY = 200

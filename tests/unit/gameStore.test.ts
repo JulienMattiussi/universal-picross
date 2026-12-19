@@ -87,24 +87,16 @@ describe('détection de victoire — puzzle importé', () => {
     expect(useGameStore.getState().status).toBe('solved')
   })
 
-  it('ne passe jamais à "solved" si puzzle.solution est la grille vide (régression)', () => {
-    // Reproduit le bug original : solution = grille vide, solve() non appelé.
-    const realSolution = [
+  it('accepte une autre grille qui respecte aussi tous les indices', () => {
+    // Deux solutions possibles (diagonales) : jouer l'autre que celle enregistrée gagne aussi
+    const puzzle = puzzleFromSolution([
       [true, false],
       [false, true],
-    ]
-    const emptyGrid = Array.from({ length: 2 }, () => Array(2).fill(false))
-    const puzzle = puzzleFromSolution(emptyGrid) // solution = tout false
-    puzzle.clues = computeClues(realSolution)
-    // NE PAS appeler solve() — c'est l'ancien comportement bugué
-
+    ])
     useGameStore.getState().loadPuzzle(puzzle)
-    useGameStore.getState().fillCell(0, 0)
-    useGameStore.getState().fillCell(1, 1)
-
-    // Avec solution = grille vide, checkWin compare à des cases qui doivent toutes
-    // être non-remplies, donc remplir des cases empêche toujours la victoire.
-    expect(useGameStore.getState().status).toBe('playing')
+    useGameStore.getState().fillCell(0, 1)
+    useGameStore.getState().fillCell(1, 0)
+    expect(useGameStore.getState().status).toBe('solved')
   })
 })
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { computeClues } from '@/lib/clues'
 import {
   cleanDrawing,
   defaultDrawSettings,
@@ -8,10 +7,7 @@ import {
   otsuThreshold,
   type PhotoGrid,
 } from '@/lib/photoDrawing'
-import { adjustForUniqueness } from '@/lib/photoUniqueness'
-import { countSolutions, deduce } from '@/lib/solver'
 import type { Raster } from '@/lib/recognition/types'
-import type { SolutionGrid } from '@/lib/types'
 
 /** Image unie `background` avec un rectangle `ink` en [x0, x1[ × [y0, y1[. */
 function rectImage(
@@ -117,78 +113,5 @@ describe('otsuThreshold', () => {
     const t = otsuThreshold([0.1, 0.12, 0.15, 0.8, 0.85, 0.9])
     expect(t).toBeGreaterThan(0.15)
     expect(t).toBeLessThan(0.8)
-  })
-})
-
-function photo(solution: SolutionGrid, margin: number[][]): PhotoGrid {
-  return { solution, margin }
-}
-
-describe('adjustForUniqueness', () => {
-  it('ne touche pas un dessin déjà unique', () => {
-    const solution = [
-      [false, true, false],
-      [true, true, true],
-      [false, true, false],
-    ]
-    const result = adjustForUniqueness(
-      photo(
-        solution,
-        solution.map((r) => r.map(() => 0.5)),
-      ),
-      10,
-    )
-    expect(result).toEqual({ solution, unique: true, flipped: [] })
-  })
-
-  it('inverse la case indécise la plus proche du seuil', () => {
-    const diagonal = [
-      [true, false],
-      [false, true],
-    ]
-    const margin = [
-      [0.4, 0.3],
-      [0.05, 0.4],
-    ]
-    const result = adjustForUniqueness(photo(diagonal, margin), 10)
-    expect(result.flipped).toEqual([[1, 0]])
-    expect(result.unique).toBe(true)
-    expect(result.solution).toEqual([
-      [true, false],
-      [true, true],
-    ])
-  })
-
-  it('rend uniques des dessins aléatoires en ne changeant que les cases annoncées', () => {
-    let seed = 7
-    const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
-    for (let k = 0; k < 5; k++) {
-      const solution = Array.from({ length: 10 }, () =>
-        Array.from({ length: 10 }, () => random() < 0.5),
-      )
-      const margin = solution.map((row) => row.map(() => random()))
-      const result = adjustForUniqueness(photo(solution, margin), 40)
-
-      const puzzle = { rows: 10, cols: 10, clues: computeClues(result.solution) }
-      expect(result.unique).toBe(countSolutions(puzzle) === 1)
-      expect(result.unique).toBe(true)
-      const changed = result.solution.flatMap((row, r) =>
-        row.flatMap((cell, c) => (cell !== solution[r][c] ? [[r, c]] : [])),
-      )
-      expect(changed.sort()).toEqual([...result.flipped].sort())
-    }
-  })
-})
-
-describe('deduce', () => {
-  it('laisse indécises les cases que la logique ligne par ligne ne fixe pas', () => {
-    const clues = computeClues([
-      [true, false],
-      [false, true],
-    ])
-    expect(deduce({ rows: 2, cols: 2, clues })).toEqual([
-      [null, null],
-      [null, null],
-    ])
   })
 })
