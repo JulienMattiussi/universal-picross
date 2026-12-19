@@ -1,39 +1,24 @@
-import { useRef, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 interface UseCameraReturn {
   videoRef: React.RefObject<HTMLVideoElement | null>
   isStreaming: boolean
-  error: string | null
+  /** L'accès à la caméra a échoué (refusé, absente, déjà utilisée). */
+  failed: boolean
   startCamera: () => Promise<void>
   stopCamera: () => void
   captureFrame: () => ImageData | null
 }
 
 /**
- * Hook gérant l'accès à la caméra via getUserMedia.
+ * Hook gérant l'accès à la caméra via getUserMedia. Le flux est branché sur la vidéo une fois
+ * celle-ci affichée (elle n'existe qu'après le démarrage), et coupé quand le composant disparaît.
  */
 export function useCamera(): UseCameraReturn {
   const videoRef = useRef<HTMLVideoElement | null>(null)
-  const [isStreaming, setIsStreaming] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
-
-  const startCamera = useCallback(async () => {
-    setError(null)
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      })
-      streamRef.current = stream
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        await videoRef.current.play()
-      }
-      setIsStreaming(true)
-    } catch {
-      setError("Impossible d'accéder à la caméra. Vérifiez les permissions.")
-    }
-  }, [])
+  const [isStreaming, setIsStreaming] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -42,9 +27,32 @@ export function useCamera(): UseCameraReturn {
     setIsStreaming(false)
   }, [])
 
+  const startCamera = useCallback(async () => {
+    setFailed(false)
+    try {
+      streamRef.current = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      })
+      setIsStreaming(true)
+    } catch {
+      setFailed(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!isStreaming || !video || !streamRef.current) return
+    video.srcObject = streamRef.current
+    video.play().catch(() => setFailed(true))
+  }, [isStreaming])
+
+  // Libère la caméra en quittant l'écran, sinon elle reste allumée
+  useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
+
   const captureFrame = useCallback((): ImageData | null => {
     const video = videoRef.current
-    if (!video || !isStreaming) return null
+    // Tant que la vidéo n'a pas reçu sa première image, sa taille est nulle
+    if (!video || !isStreaming || video.videoWidth === 0) return null
 
     const canvas = document.createElement('canvas')
     canvas.width = video.videoWidth
@@ -55,5 +63,5 @@ export function useCamera(): UseCameraReturn {
     return ctx.getImageData(0, 0, canvas.width, canvas.height)
   }, [isStreaming])
 
-  return { videoRef, isStreaming, error, startCamera, stopCamera, captureFrame }
+  return { videoRef, isStreaming, failed, startCamera, stopCamera, captureFrame }
 }

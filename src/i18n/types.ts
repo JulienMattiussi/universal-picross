@@ -98,6 +98,7 @@ export interface TranslationKeys {
     capture: string
     photoTaken: string
     takePhotoButton: string
+    error: string
   }
 
   photoToPuzzle: {

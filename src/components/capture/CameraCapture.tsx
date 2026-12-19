@@ -9,7 +9,7 @@ interface CameraCaptureProps {
 
 export default function CameraCapture({ onCapture }: CameraCaptureProps) {
   const t = useTranslation()
-  const { videoRef, isStreaming, error, startCamera, stopCamera, captureFrame } = useCamera()
+  const { videoRef, isStreaming, failed, startCamera, stopCamera, captureFrame } = useCamera()
   const [captured, setCaptured] = useState(false)
 
   const handleCapture = () => {
@@ -23,7 +23,7 @@ export default function CameraCapture({ onCapture }: CameraCaptureProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {error && <p className="text-sm text-status-error">{error}</p>}
+      {failed && <p className="text-sm text-status-error">{t.camera.error}</p>}
 
       {isStreaming ? (
         <>
