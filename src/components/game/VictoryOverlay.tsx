@@ -62,7 +62,10 @@ function confettoStyle(c: Confetto, burst: boolean): CSSProperties {
   } as CSSProperties
 }
 
-/** Carte de victoire : gerbe de confettis, emoji qui danse, temps de résolution. */
+/**
+ * Carte de victoire : gerbe de confettis, emoji qui danse, temps de résolution. Ne se ferme que
+ * par son bouton : sur téléphone, le clic qui suit le toucher gagnant tombe sur le fond.
+ */
 export default function VictoryOverlay({ cheated, time }: VictoryOverlayProps) {
   const t = useTranslation()
   const [visible, setVisible] = useState(true)
@@ -78,7 +81,6 @@ export default function VictoryOverlay({ cheated, time }: VictoryOverlayProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="victory-title"
-      onClick={close}
     >
       {!cheated && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -99,10 +101,7 @@ export default function VictoryOverlay({ cheated, time }: VictoryOverlayProps) {
         </div>
       )}
 
-      <div
-        className="relative flex flex-col items-center gap-3 w-full max-w-xs px-6 pt-4 pb-6 rounded-3xl bg-surface-card border-2 border-primary-300 shadow-2xl text-center animate-victory-pop"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="relative flex flex-col items-center gap-3 w-full max-w-xs px-6 pt-4 pb-6 rounded-3xl bg-surface-card border-2 border-primary-300 shadow-2xl text-center animate-victory-pop">
         <div className="relative flex items-center justify-center w-32 h-32 -mt-16">
           {!cheated && <div className="victory-rays absolute inset-0 rounded-full" />}
           <div className="relative flex items-center justify-center w-20 h-20 rounded-full bg-primary-100 border-4 border-surface-card shadow-lg text-5xl animate-victory-wiggle">

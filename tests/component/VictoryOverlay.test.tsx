@@ -14,6 +14,12 @@ describe('VictoryOverlay', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('reste ouverte quand on touche le fond (le clic qui suit le toucher gagnant)', () => {
+    render(<VictoryOverlay cheated={false} time="00:09" />)
+    fireEvent.click(screen.getByRole('dialog'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
   it('taquine le tricheur sans afficher de temps', () => {
     render(<VictoryOverlay cheated time="00:05" />)
     expect(screen.getByRole('dialog', { name: 'Tricheur !' })).toBeInTheDocument()
