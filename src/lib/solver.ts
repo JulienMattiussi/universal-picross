@@ -12,7 +12,7 @@ type WorkGrid = MaybeCell[][]
  * placements (combinatoire : ~10^5 pour une ligne de 30 cases à 10 blocs).
  * Un état (j, i) signifie : les j premiers blocs sont posés, la prochaine case libre est i.
  */
-export function solveLine(clue: Clue, line: MaybeCell[]): MaybeCell[] | null {
+function solveLine(clue: Clue, line: MaybeCell[]): MaybeCell[] | null {
   const n = line.length
   const blocks = clue.length === 1 && clue[0] === 0 ? [] : clue
   const k = blocks.length

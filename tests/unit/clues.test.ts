@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { computeLineClue, computeClues, minLineLength, getClueStatuses } from '@/lib/clues'
+import {
+  computeLineClue,
+  computeClues,
+  feasibleStarts,
+  minLineLength,
+  getClueStatuses,
+} from '@/lib/clues'
 import type { CellState } from '@/lib/types'
 
 describe('computeLineClue', () => {
@@ -180,5 +186,42 @@ describe('getClueStatuses', () => {
       'completed',
       'normal',
     ])
+  })
+
+  it('ne grise pas un groupe de la bonne taille à une place impossible pour cet indice', () => {
+    // Colonne vue en jeu : [1, 2] avec seule la dernière case remplie : c'est le 2, pas le 1
+    expect(getClueStatuses([1, 2], [u, u, u, u, f])).toEqual(['normal', 'normal'])
+  })
+
+  it('ne grise pas un indice tant que le groupe peut appartenir à un autre', () => {
+    expect(getClueStatuses([1, 1], [u, u, f, u, u])).toEqual(['normal', 'normal'])
+  })
+
+  it('trouve les mêmes positions qu’une énumération de toutes les lignes possibles', () => {
+    let seed = 3
+    const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
+    for (let t = 0; t < 300; t++) {
+      const n = 1 + Math.floor(random() * 8)
+      const solution = Array.from({ length: n }, () => random() < 0.5)
+      const clue = computeLineClue(solution)
+      if (clue[0] === 0) continue
+      const line = solution.map((v) => (random() < 0.5 ? null : random() < 0.8 ? v : !v))
+
+      // Toutes les lignes complètes compatibles avec les cases jouées et avec l'indice
+      const expected: Set<number>[] = clue.map(() => new Set())
+      for (let mask = 0; mask < 2 ** n; mask++) {
+        const full = Array.from({ length: n }, (_, i) => Boolean(mask & (1 << i)))
+        if (full.some((v, i) => line[i] !== null && line[i] !== v)) continue
+        if (computeLineClue(full).join() !== clue.join()) continue
+        let j = 0
+        full.forEach((v, i) => {
+          if (v && (i === 0 || !full[i - 1])) expected[j++].add(i)
+        })
+      }
+      const actual = feasibleStarts(clue, line)
+      expect(actual.map((a) => a.join())).toEqual(
+        expected.map((e) => [...e].sort((a, b) => a - b).join()),
+      )
+    }
   })
 })

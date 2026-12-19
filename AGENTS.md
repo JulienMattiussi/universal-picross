@@ -169,8 +169,9 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Indices visuels (ClueStatuses)
 - `getClueStatuses(clue, cells)` dans `clues.ts` retourne un statut par indice :
-  - `completed` (grisé) : un groupe de cases remplies consécutives a la bonne taille, sans exiger de croix autour.
-  - `impossible` (rouge) : la ligne n'a plus aucun placement compatible avec les cases jouées (`solveLine` du solveur, les croix comptant comme cases vides). Ne pas revenir à un calcul approché par segments : il ignorait que les croix séparent déjà les blocs et rougissait des indices encore possibles.
+  - Calcul exact par `feasibleStarts` : les positions encore possibles de chaque bloc, compte tenu des cases jouées (les croix comptant comme cases vides). Ne pas revenir à des approximations (appariement glouton des groupes, calcul par segments) : elles grisaient un groupe mal placé et rougissaient des indices encore possibles.
+  - `completed` (grisé) : à toutes ses positions possibles, le bloc tombe sur des cases déjà remplies, sans exiger de croix autour.
+  - `impossible` (rouge) : un bloc n'a plus aucune position possible, la ligne ne peut plus être complétée.
 - Les statuts sont calculés dans `GameBoard` et propagés via `ClueList` → `ClueCell`.
 
 ### Internationalisation (i18n)

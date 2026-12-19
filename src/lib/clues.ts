@@ -1,5 +1,4 @@
 import type { CellState, Clue, Clues, SolutionGrid } from './types'
-import { solveLine } from './solver'
 
 export type ClueStatus = 'normal' | 'completed' | 'impossible'
 
@@ -51,10 +50,66 @@ export function minLineLength(clue: Clue): number {
 }
 
 /**
+ * Positions de départ encore possibles de chaque bloc d'une ligne, compte tenu des cases jouées
+ * (`true` remplie, `false` vide ou croix, `null` inconnue) : le bloc y tient, et les autres blocs
+ * peuvent se placer avant et après en couvrant toutes les cases remplies.
+ */
+export function feasibleStarts(blocks: number[], line: (boolean | null)[]): number[][] {
+  const n = line.length
+  const k = blocks.length
+  const noFilled = (from: number, to: number) => !line.slice(from, to).includes(true)
+  const fits = (s: number, len: number) => !line.slice(s, s + len).includes(false)
+
+  // before[j][i] : les blocs 0..j-1 se placent dans [0, i) en couvrant ses cases remplies
+  const before = Array.from({ length: k + 1 }, () => Array<boolean>(n + 1).fill(false))
+  for (let j = 0; j <= k; j++) {
+    for (let i = 0; i <= n; i++) {
+      if (j === 0) {
+        before[j][i] = noFilled(0, i)
+        continue
+      }
+      const len = blocks[j - 1]
+      const s = i - len
+      const endsHere =
+        s >= 0 && fits(s, len) && (s === 0 ? j === 1 : line[s - 1] !== true && before[j - 1][s - 1])
+      before[j][i] = endsHere || (i > 0 && line[i - 1] !== true && before[j][i - 1])
+    }
+  }
+
+  // after[j][i] : les blocs j..k-1 se placent dans [i, n) en couvrant ses cases remplies
+  const after = Array.from({ length: k + 1 }, () => Array<boolean>(n + 1).fill(false))
+  for (let j = k; j >= 0; j--) {
+    for (let i = n; i >= 0; i--) {
+      if (j === k) {
+        after[j][i] = noFilled(i, n)
+        continue
+      }
+      const e = i + blocks[j]
+      const startsHere =
+        e <= n &&
+        fits(i, blocks[j]) &&
+        (e === n ? j === k - 1 : line[e] !== true && after[j + 1][e + 1])
+      after[j][i] = startsHere || (i < n && line[i] !== true && after[j][i + 1])
+    }
+  }
+
+  return blocks.map((len, j) => {
+    const starts: number[] = []
+    for (let s = 0; s + len <= n; s++) {
+      const e = s + len
+      const okBefore = s === 0 ? j === 0 : line[s - 1] !== true && before[j][s - 1]
+      const okAfter = e === n ? j === k - 1 : line[e] !== true && after[j + 1][e + 1]
+      if (fits(s, len) && okBefore && okAfter) starts.push(s)
+    }
+    return starts
+  })
+}
+
+/**
  * Détermine le statut de chaque indice d'une ligne en fonction des cases jouées.
  *
- * - `completed` : un groupe de cases remplies consécutives correspond à cet indice
- *   (matching gauche → droite, sans exiger de croix autour).
+ * - `completed` : à toutes les positions que le bloc peut encore occuper, ses cases sont déjà
+ *   remplies (pas besoin de croix autour ; un groupe de la bonne taille mal placé ne compte pas).
  * - `impossible` : la ligne ne peut plus être complétée avec les cases jouées (aucun
  *   placement des blocs compatible : espace insuffisant, groupe trop grand…).
  * - `normal` : ni l'un ni l'autre.
@@ -67,37 +122,14 @@ export function getClueStatuses(clue: Clue, cells: CellState[]): ClueStatus[] {
     return ['normal']
   }
 
-  const n = cells.length
-  const statuses: ClueStatus[] = clue.map(() => 'normal')
-
-  // 1. Tous les groupes de cases remplies consécutives (gauche → droite)
-  const groups: number[] = []
-  let i = 0
-  while (i < n) {
-    if (cells[i] === 'filled') {
-      const s = i
-      while (i < n && cells[i] === 'filled') i++
-      groups.push(i - s)
-    } else i++
-  }
-
-  // 2. Associer groupes → indices (gauche → droite, greedy par taille)
-  let gi = 0
-  for (let c = 0; c < clue.length && gi < groups.length; c++) {
-    if (groups[gi] === clue[c]) {
-      statuses[c] = 'completed'
-      gi++
-    }
-  }
-
-  // 3. La ligne n'a plus aucun placement compatible avec les cases jouées (croix = vide) :
-  // tous les indices non complétés sont impossibles
   const line = cells.map((c) => (c === 'filled' ? true : c === 'unknown' ? null : false))
-  if (solveLine(clue, line) === null) {
-    for (let c = 0; c < clue.length; c++) {
-      if (statuses[c] !== 'completed') statuses[c] = 'impossible'
-    }
-  }
-
-  return statuses
+  const starts = feasibleStarts(clue, line)
+  // Plus aucun placement possible : la ligne ne peut plus être complétée
+  if (starts.some((s) => s.length === 0)) return clue.map(() => 'impossible')
+  // Complété : partout où le bloc peut encore être, ses cases sont déjà toutes remplies
+  return clue.map((len, j) =>
+    starts[j].every((s) => line.slice(s, s + len).every((v) => v === true))
+      ? 'completed'
+      : 'normal',
+  )
 }
