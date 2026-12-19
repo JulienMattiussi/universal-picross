@@ -89,6 +89,7 @@ export const fr: TranslationKeys = {
     capture: 'Capturer',
     photoTaken: 'Photo prise',
     takePhotoButton: 'Prendre une photo',
+    hint: 'Utiliser la caméra',
     error: "Impossible d'accéder à la caméra. Vérifiez les permissions du navigateur.",
   },
   photoToPuzzle: {

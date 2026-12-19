@@ -91,7 +91,7 @@ src/
 │   ├── game/            # Cell, ClueCell, ClueList, GameGrid, GameBoard,
 │   │                    # InputModeToggle, VictoryOverlay
 │   ├── solver/          # SolverPanel
-│   ├── capture/         # ImageUploader, CameraCapture (source d'une image)
+│   ├── capture/         # ImageUploader, CameraCapture, CaptureTile (source d'une image)
 │   ├── recognition/     # RecognitionPanel (import d'un picross), RecognitionSteps, GridTapSelector,
 │   │                    # GridPreview, GridIcon, ClueReview, RasterCanvas, Duration
 │   ├── photoToPuzzle/   # PhotoToPuzzlePanel, DrawingControls, PixelPreview

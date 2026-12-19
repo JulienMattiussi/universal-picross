@@ -99,6 +99,7 @@ export interface TranslationKeys {
     capture: string
     photoTaken: string
     takePhotoButton: string
+    hint: string
     error: string
   }
 

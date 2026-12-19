@@ -104,14 +104,8 @@ export default function PhotoToPuzzlePanel() {
 
       {phase === 'upload' && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-txt-secondary">📂 {t.home.openImage}</span>
-            <ImageUploader onImage={handleImage} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-txt-secondary">📷 {t.home.takePhoto}</span>
-            <CameraCapture onCapture={handleImage} />
-          </div>
+          <ImageUploader onImage={handleImage} />
+          <CameraCapture onCapture={handleImage} />
         </div>
       )}
 

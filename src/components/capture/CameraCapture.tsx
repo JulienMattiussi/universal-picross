@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CaptureTile from '@/components/capture/CaptureTile'
 import Button from '@/components/ui/Button'
 import { useCamera } from '@/hooks/useCamera'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -44,9 +45,13 @@ export default function CameraCapture({ onCapture }: CameraCaptureProps) {
           </div>
         </>
       ) : (
-        <Button variant="secondary" onClick={startCamera} disabled={captured} className="w-full">
-          {captured ? `${t.camera.photoTaken} ✓` : `📷 ${t.camera.takePhotoButton}`}
-        </Button>
+        <CaptureTile
+          icon="📷"
+          title={captured ? `${t.camera.photoTaken} ✓` : t.camera.takePhotoButton}
+          hint={t.camera.hint}
+          onClick={startCamera}
+          disabled={captured}
+        />
       )}
     </div>
   )

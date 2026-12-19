@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import CaptureTile from '@/components/capture/CaptureTile'
 import Spinner from '@/components/ui/Spinner'
 import { useTranslation } from '@/i18n/useTranslation'
 
@@ -45,25 +46,7 @@ export default function ImageUploader({ onImage }: ImageUploaderProps) {
   }
 
   return (
-    <div
-      className={[
-        'border-2 border-dashed rounded-xl p-6 text-center transition-colors cursor-pointer',
-        dragOver
-          ? 'border-primary-400 bg-primary-50'
-          : 'border-brd-strong hover:border-primary-300',
-      ].join(' ')}
-      onClick={() => inputRef.current?.click()}
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragOver(true)
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={handleDrop}
-      role="button"
-      aria-label="Charger une image de picross"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && inputRef.current?.click()}
-    >
+    <>
       <input
         ref={inputRef}
         type="file"
@@ -71,20 +54,27 @@ export default function ImageUploader({ onImage }: ImageUploaderProps) {
         className="hidden"
         onChange={handleChange}
       />
-      {loading ? (
-        <div className="flex flex-col items-center gap-2">
-          <Spinner />
-          <span className="text-sm text-txt-tertiary">{t.uploader.processing}</span>
-        </div>
-      ) : (
-        <>
-          <p className="text-txt-tertiary text-sm">
-            {t.uploader.dropOrClick}{' '}
-            <span className="text-primary-600 font-medium">{t.uploader.clickToChoose}</span>
-          </p>
-          <p className="text-xs text-txt-muted mt-1">{t.uploader.acceptedFormats}</p>
-        </>
-      )}
-    </div>
+      <CaptureTile
+        icon="📂"
+        title={t.home.openImage}
+        hint={`${t.uploader.dropOrClick} ${t.uploader.clickToChoose} (${t.uploader.acceptedFormats})`}
+        active={dragOver}
+        disabled={loading}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragOver(true)
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+      >
+        {loading ? (
+          <>
+            <Spinner />
+            <span className="text-sm text-txt-tertiary">{t.uploader.processing}</span>
+          </>
+        ) : undefined}
+      </CaptureTile>
+    </>
   )
 }
