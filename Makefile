@@ -42,6 +42,9 @@ test-coverage: ## Run tests with coverage report
 bench: ## Banc de reconnaissance OCR dans Node (corpus de fixtures)
 	npm run bench
 
+train-digits: ## Entraîne le classifieur de chiffres et réécrit ses poids (src/lib/recognition/digitWeights.ts)
+	npm run train:digits
+
 test-e2e: ## Run e2e tests with Playwright (starts dev server automatically)
 	npm run test:e2e
 

@@ -4,6 +4,7 @@ export const photoBlue15x15: OcrFixture = {
   id: 'photo-blue-15x15',
   label: 'Photo 15×15 (écran bleu, en cours de partie, indices grisés)',
   imageUrl: '/test-fixtures/photo-blue-15x15.jpg',
+  grid: 'tilted',
   size: { rows: 15, cols: 15 },
   rowClues: [
     [2],

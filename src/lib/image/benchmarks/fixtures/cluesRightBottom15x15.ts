@@ -4,6 +4,7 @@ export const cluesRightBottom15x15: OcrFixture = {
   id: 'clues-right-bottom-15x15',
   label: '15×15 indices à droite et en bas',
   imageUrl: '/test-fixtures/clues-right-bottom-15x15.webp',
+  grid: 'regular',
   size: { rows: 15, cols: 15 },
   clueLayout: 'bottom-right',
   rowClues: [

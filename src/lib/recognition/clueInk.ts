@@ -38,6 +38,8 @@ export interface ClueInk {
   height: number
   /** 1 là où il y a de l'encre (après retrait des traits), dans les zones d'indices seulement. */
   mask: Uint8Array
+  /** Contraste de l'encre en chaque pixel : de combien il est plus sombre que son fond local. */
+  ink: Float32Array
   rows: StripInk[]
   cols: StripInk[]
   /** Pas moyen de la grille (taille d'une case), en pixels. */
@@ -194,6 +196,7 @@ export function clueInk(raster: Raster, lattice: GridLattice): ClueInk {
     ones(lattice.rowLines.length),
   )
   const threshold = inkThreshold(ink, width, [...first.rows, ...first.cols])
+
   const isInk = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < width && y < height && ink[y * width + x] > threshold
 
@@ -239,6 +242,7 @@ export function clueInk(raster: Raster, lattice: GridLattice): ClueInk {
     width,
     height,
     mask,
+    ink,
     rows: strips(boxes.rows, 'row'),
     cols: strips(boxes.cols, 'col'),
     step,

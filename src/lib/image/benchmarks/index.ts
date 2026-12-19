@@ -41,4 +41,5 @@ export const BENCH_FIXTURES: BenchFixture[] = OCR_FIXTURES.filter(
   (f): f is BenchFixture => f.defaultCorners !== undefined,
 )
 
-export type { BenchFixture, ClueLayout, OcrFixture } from '@/lib/image/benchmarks/types'
+export type { BenchFixture, ClueLayout, GridShape, OcrFixture } from '@/lib/image/benchmarks/types'
+export { GRID_SHAPE_LABELS } from '@/lib/image/benchmarks/types'

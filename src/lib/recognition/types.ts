@@ -62,7 +62,8 @@ export interface DecodeResult {
    * - `verified` : la combinaison retenue est cohérente (totaux, solution unique), aucune autre
    *   combinaison valide n'en est proche, et chaque ligne a été lue avec assurance.
    * - `needs-review` : une combinaison cohérente est proposée, mais certaines lignes sont à faire
-   *   confirmer (`doubtfulLines`, `alternatives`).
+   *   confirmer (`doubtfulLines`, `alternatives`). Aussi quand la recherche a été interrompue
+   *   (budget de temps ou d'appels au solveur) : une combinaison rivale a pu rester inexplorée.
    * - `failed` : aucune combinaison testée ne donne de puzzle valide.
    *
    * `verified` n'est pas une certitude : des erreurs qui se compensent peuvent former un autre

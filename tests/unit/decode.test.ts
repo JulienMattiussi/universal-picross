@@ -50,6 +50,20 @@ describe('decodeClues', () => {
     expect(result.best?.rows[10]).toEqual([2, 2])
   })
 
+  it('fait confirmer quand la recherche est interrompue avant d\u2019écarter les rivales proches', () => {
+    const rows = certain(freePicross2c.rowClues)
+    // Rivale assez proche pour devoir être examinée, assez loin pour laisser la ligne sûre
+    rows[0] = [
+      { clue: [6], logProb: 0 },
+      { clue: [2], logProb: -2.5 },
+    ]
+    const reading = { ...perfectReading, rows }
+    expect(decodeClues(reading).status).toBe('verified')
+    const interrupted = decodeClues(reading, { maxSolverCalls: 1 })
+    expect(interrupted.status).toBe('needs-review')
+    expect(interrupted.best?.rows[0]).toEqual([6])
+  })
+
   it('échoue quand la bonne lecture n\u2019est proposée nulle part', () => {
     const rows = certain(freePicross2c.rowClues)
     rows[0] = [{ clue: [5], logProb: 0 }]
@@ -153,7 +167,11 @@ describe('decodeClues', () => {
         if (!best || logProb > best.logProb) best = { logProb }
       }
 
-      const result = decodeClues(input, { maxSolverCalls: 10_000, maxStates: 100_000 })
+      const result = decodeClues(input, {
+        maxSolverCalls: 10_000,
+        maxStates: 100_000,
+        maxMs: Infinity,
+      })
       if (best === null) {
         expect(result.status).toBe('failed')
       } else {

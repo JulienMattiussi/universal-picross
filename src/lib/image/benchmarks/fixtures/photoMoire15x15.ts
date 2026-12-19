@@ -4,6 +4,7 @@ export const photoMoire15x15: OcrFixture = {
   id: 'photo-moire-15x15',
   label: 'Photo 15×15 (moiré, en cours de partie, indices très pâles)',
   imageUrl: '/test-fixtures/photo-moire-15x15.jpg',
+  grid: 'tilted',
   size: { rows: 15, cols: 15 },
   rowClues: [
     [9],

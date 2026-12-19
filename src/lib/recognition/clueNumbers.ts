@@ -19,7 +19,9 @@ import type { Box, LineRef, Raster } from '@/lib/recognition/types'
  *   soit la police (l'écart entre les bords, lui, varie trop d'une police à l'autre).
  * - Un point ou une barre entre deux chiffres les sépare.
  * - Dans une colonne, les nombres sont empilés : une rangée de chiffres côte à côte est un nombre.
- * - Une tache nettement plus large que les chiffres de l'image peut être deux chiffres collés.
+ * - Une tache nettement plus large que les chiffres de l'image peut être deux chiffres collés ;
+ *   deux taches presque collées peuvent être deux morceaux d'un chiffre ; une tache mince collée
+ *   à un bord vertical de la bande peut être un reste de trait (redressement imparfait).
  * - Un nombre n'a pas plus de chiffres que la longueur de la ligne (au plus 2 jusqu'à 99 cases).
  */
 
@@ -54,12 +56,26 @@ const WIDE_SCALE = 0.08
 const WIDTH_QUANTILE = 0.8
 /** Une coupure de deux chiffres collés se cherche dans cette part centrale de la tache. */
 const CUT_ZONE = 0.3
+/** Deux morceaux d'un même chiffre : écart maximal (hauteurs de chiffre), largeur maximale
+ * de l'ensemble (largeurs de référence), probabilité a priori. */
+const JOIN_GAP = 0.12
+const JOIN_WIDTH = 1.1
+const JOIN_P = 0.2
+/** Reste de trait : largeur maximale (largeurs de référence), probabilité a priori. */
+const DROP_WIDTH = 0.7
+const DROP_P = 0.15
 /** Découpages gardés par ligne, et écart maximal de log-probabilité au meilleur. */
 const MAX_SEGMENTATIONS = 12
 const MAX_LOG_GAP = 12
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
 const clampP = (p: number) => Math.min(1 - FLOOR, Math.max(FLOOR, p))
+const union = (a: Box, b: Box): Box => ({
+  x0: Math.min(a.x0, b.x0),
+  y0: Math.min(a.y0, b.y0),
+  x1: Math.max(a.x1, b.x1),
+  y1: Math.max(a.y1, b.y1),
+})
 const center = (b: Box, alongX: boolean) => (alongX ? b.x0 + b.x1 : b.y0 + b.y1) / 2
 
 /** Une tache de chiffres : un chiffre, ou deux chiffres collés (avec leur probabilité). */
@@ -99,11 +115,10 @@ function units(ink: ClueInk, glyphs: ClueMark[], refWidth: number): Unit[] {
 }
 
 /**
- * Probabilité de coupure entre chaque paire de taches voisines (dans l'ordre de lecture), et ordre
- * de lecture des taches : de gauche à droite pour une ligne ; pour une colonne, rangée par
- * rangée de haut en bas, puis de gauche à droite dans une rangée.
+ * Ordre de lecture des taches (de gauche à droite pour une ligne ; pour une colonne, rangée par
+ * rangée de haut en bas, puis de gauche à droite) et probabilité de coupure entre deux taches.
  */
-function boundaries(line: LineGlyphs, h: number) {
+function reading(line: LineGlyphs, h: number) {
   const glyphs = line.marks.filter((m) => m.kind === 'glyph')
   const separated = (a: Box, b: Box) =>
     line.marks.some((m) => {
@@ -111,83 +126,128 @@ function boundaries(line: LineGlyphs, h: number) {
       const c = center(m.box, line.alongX)
       return c > center(a, line.alongX) && c < center(b, line.alongX)
     })
-  const pitchSplit = (a: Box, b: Box, alongX: boolean) =>
-    clampP(sigmoid(((center(b, alongX) - center(a, alongX)) / h - PITCH_SPLIT) / PITCH_SCALE))
+  const pitchSplit = (a: Box, b: Box) =>
+    clampP(sigmoid((Math.abs(center(b, true) - center(a, true)) / h - PITCH_SPLIT) / PITCH_SCALE))
+  const sameRow = (a: Box, b: Box) =>
+    Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) >= 0.5 * Math.min(a.y1 - a.y0, b.y1 - b.y0)
   if (line.alongX) {
-    const splits = glyphs
-      .slice(1)
-      .map((g, i) =>
-        separated(glyphs[i].box, g.box) ? 1 - FLOOR : pitchSplit(glyphs[i].box, g.box, true),
-      )
-    return { ordered: glyphs, splits }
+    const split = (a: Box, b: Box) => (separated(a, b) ? 1 - FLOOR : pitchSplit(a, b))
+    return { ordered: glyphs, split }
   }
-  // Colonne : rangées de chiffres qui se chevauchent verticalement
   const rows: ClueMark[][] = []
   for (const g of [...glyphs].sort((a, b) => a.box.y0 - b.box.y0)) {
-    const row = rows.find((r) =>
-      r.some(
-        (o) =>
-          Math.min(o.box.y1, g.box.y1) - Math.max(o.box.y0, g.box.y0) >=
-          0.5 * Math.min(o.box.y1 - o.box.y0, g.box.y1 - g.box.y0),
-      ),
-    )
+    const row = rows.find((r) => r.some((o) => sameRow(o.box, g.box)))
     if (row) row.push(g)
     else rows.push([g])
   }
-  const ordered: ClueMark[] = []
-  const splits: number[] = []
-  for (const row of rows) {
-    row.sort((a, b) => a.box.x0 - b.box.x0)
-    row.forEach((g, i) => {
-      if (ordered.length > 0)
-        splits.push(i === 0 ? 1 - FLOOR : pitchSplit(row[i - 1].box, g.box, true))
-      ordered.push(g)
-    })
-  }
-  return { ordered, splits }
+  const ordered = rows.flatMap((r) => r.sort((a, b) => a.box.x0 - b.box.x0))
+  const split = (a: Box, b: Box) => (sameRow(a, b) ? pitchSplit(a, b) : 1 - FLOOR)
+  return { ordered, split }
 }
 
-/** Découpages les plus probables d'une suite de taches (recherche en faisceau). */
-function segment(us: Unit[], splits: number[], maxDigits: number): Segmentation[] {
+/** Ce que peut devenir une tache, ou deux taches voisines, dans un découpage. */
+interface Token {
+  /** Taches consommées (1, ou 2 pour deux morceaux d'un même chiffre). */
+  span: number
+  /** Chiffres produits (aucun pour un reste de trait écarté). */
+  boxes: Box[]
+  logP: number
+}
+
+/** Choix possibles à partir de la tache `i`. */
+function tokens(
+  us: Unit[],
+  i: number,
+  refWidth: number,
+  h: number,
+  strip: Box,
+  alongX: boolean,
+): Token[] {
+  const u = us[i]
+  const out: Token[] = []
+  // Deux morceaux très proches d'un même chiffre (police pixel coupée par le seuil)
+  const next = us[i + 1]
+  let joinLog = 0
+  if (alongX && next) {
+    const joined = union(u.box, next.box)
+    if (
+      next.box.x0 - u.box.x1 <= Math.max(1, JOIN_GAP * h) &&
+      joined.x1 - joined.x0 <= JOIN_WIDTH * refWidth
+    ) {
+      out.push({ span: 2, boxes: [joined], logP: Math.log(JOIN_P) })
+      joinLog = Math.log(1 - JOIN_P)
+    }
+  }
+  // Reste de trait vertical : tache mince collée à un bord vertical de la bande (côté grille
+  // pour une ligne, bord de la colonne pour une colonne)
+  const thin = u.box.x1 - u.box.x0 <= DROP_WIDTH * refWidth
+  const touches = u.box.x0 <= strip.x0 + 1 || u.box.x1 >= strip.x1 - 1
+  const dropLog = thin && touches ? Math.log(1 - DROP_P) : 0
+  if (thin && touches) out.push({ span: 1, boxes: [], logP: joinLog + Math.log(DROP_P) })
+  const base = joinLog + dropLog
+  if (u.pair) {
+    out.push({ span: 1, boxes: [u.box], logP: base + u.pair.logNotP })
+    out.push({ span: 1, boxes: u.pair.boxes, logP: base + u.pair.logP })
+  } else {
+    out.push({ span: 1, boxes: [u.box], logP: base })
+  }
+  return out
+}
+
+/** Découpages les plus probables d'une suite de taches (recherche en faisceau par position). */
+function segment(
+  us: Unit[],
+  split: (a: Box, b: Box) => number,
+  maxDigits: number,
+  choices: (i: number) => Token[],
+): Segmentation[] {
   type State = { numbers: Box[][]; current: Box[]; logProb: number }
-  let states: State[] = [{ numbers: [], current: [], logProb: 0 }]
-  us.forEach((u, i) => {
-    const options: { boxes: Box[]; logP: number }[] = u.pair
-      ? [
-          { boxes: [u.box], logP: u.pair.logNotP },
-          { boxes: u.pair.boxes, logP: u.pair.logP },
-        ]
-      : [{ boxes: [u.box], logP: 0 }]
-    const next: State[] = []
-    for (const s of states) {
-      for (const o of options) {
-        if (i === 0) {
-          if (o.boxes.length <= maxDigits)
-            next.push({ numbers: [], current: o.boxes, logProb: s.logProb + o.logP })
+  const at: State[][] = us.map(() => [])
+  at.push([])
+  at[0] = [{ numbers: [], current: [], logProb: 0 }]
+  for (let i = 0; i < us.length; i++) {
+    const states = at[i].sort((a, b) => b.logProb - a.logProb)
+    const best = states[0]?.logProb ?? 0
+    const kept = states.filter((s) => s.logProb >= best - MAX_LOG_GAP).slice(0, MAX_SEGMENTATIONS)
+    for (const t of choices(i)) {
+      const target = at[Math.min(us.length, i + t.span)]
+      for (const s of kept) {
+        if (t.boxes.length === 0) {
+          target.push({ ...s, logProb: s.logProb + t.logP })
           continue
         }
-        if (o.boxes.length <= maxDigits) {
-          next.push({
+        if (s.current.length === 0) {
+          if (t.boxes.length <= maxDigits)
+            target.push({ numbers: s.numbers, current: t.boxes, logProb: s.logProb + t.logP })
+          continue
+        }
+        const p = split(s.current[s.current.length - 1], t.boxes[0])
+        if (t.boxes.length <= maxDigits) {
+          target.push({
             numbers: [...s.numbers, s.current],
-            current: o.boxes,
-            logProb: s.logProb + o.logP + Math.log(splits[i - 1]),
+            current: t.boxes,
+            logProb: s.logProb + t.logP + Math.log(p),
           })
         }
-        if (s.current.length + o.boxes.length <= maxDigits) {
-          next.push({
+        if (s.current.length + t.boxes.length <= maxDigits) {
+          target.push({
             numbers: s.numbers,
-            current: [...s.current, ...o.boxes],
-            logProb: s.logProb + o.logP + Math.log(1 - splits[i - 1]),
+            current: [...s.current, ...t.boxes],
+            logProb: s.logProb + t.logP + Math.log(1 - p),
           })
         }
       }
     }
-    next.sort((a, b) => b.logProb - a.logProb)
-    const best = next[0]?.logProb ?? 0
-    states = next.filter((s) => s.logProb >= best - MAX_LOG_GAP).slice(0, MAX_SEGMENTATIONS)
-  })
-  if (us.length === 0) return [{ numbers: [], logProb: 0 }]
-  return states.map((s) => ({ numbers: [...s.numbers, s.current], logProb: s.logProb }))
+  }
+  const final = at[us.length].sort((a, b) => b.logProb - a.logProb)
+  const best = final[0]?.logProb ?? 0
+  return final
+    .filter((s) => s.logProb >= best - MAX_LOG_GAP)
+    .slice(0, MAX_SEGMENTATIONS)
+    .map((s) => ({
+      numbers: s.current.length ? [...s.numbers, s.current] : s.numbers,
+      logProb: s.logProb,
+    }))
 }
 
 export function groupClueNumbers(glyphs: ClueGlyphs, ink: ClueInk): ClueNumbers {
@@ -198,12 +258,11 @@ export function groupClueNumbers(glyphs: ClueGlyphs, ink: ClueInk): ClueNumbers 
   const refWidth = widths[Math.floor(WIDTH_QUANTILE * (widths.length - 1))] ?? h
   const lines = (list: LineGlyphs[], lineLength: number): LineSegmentations[] =>
     list.map((line) => {
-      const { ordered, splits } = boundaries(line, h)
+      const { ordered, split } = reading(line, h)
+      const us = units(ink, ordered, refWidth)
+      const choices = (i: number) => tokens(us, i, refWidth, h, line.box, line.alongX)
       const maxDigits = String(lineLength).length
-      return {
-        line: line.line,
-        segmentations: segment(units(ink, ordered, refWidth), splits, maxDigits),
-      }
+      return { line: line.line, segmentations: segment(us, split, maxDigits, choices) }
     })
   return {
     rows: lines(glyphs.rows, glyphs.cols.length),

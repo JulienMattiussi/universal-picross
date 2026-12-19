@@ -4,6 +4,7 @@ export const djape30x20: OcrFixture = {
   id: 'djape-30x20',
   label: 'Djape 30×20 (séparateurs « . » et barres de fraction)',
   imageUrl: '/test-fixtures/djape-30x20.webp',
+  grid: 'regular',
   size: { rows: 20, cols: 30 },
   rowClues: [
     [8],

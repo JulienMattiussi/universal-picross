@@ -4,6 +4,7 @@ export const photoGreen20x15: OcrFixture = {
   id: 'photo-green-20x15',
   label: 'Photo 20×15 (écran vert, perspective, indices grisés)',
   imageUrl: '/test-fixtures/photo-green-20x15.jpeg',
+  grid: 'tilted',
   size: { rows: 15, cols: 20 },
   rowClues: [
     [1, 1, 1, 1, 1, 3],

@@ -4,6 +4,7 @@ export const photoBlurry10x10: OcrFixture = {
   id: 'photo-blurry-10x10',
   label: 'Photo 10×10 (basse résolution, floue, colonnes surlignées)',
   imageUrl: '/test-fixtures/photo-blurry-10x10.png',
+  grid: 'tilted',
   size: { rows: 10, cols: 10 },
   rowClues: [
     [1, 2, 2],

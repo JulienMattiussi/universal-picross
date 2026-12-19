@@ -4,6 +4,7 @@ export const purple20x20Filled: OcrFixture = {
   id: 'purple-20x20-filled',
   label: '20×20 chiffres violets, cases grises',
   imageUrl: '/test-fixtures/purple-20x20-filled.webp',
+  grid: 'regular',
   size: { rows: 20, cols: 20 },
   rowClues: [
     [5, 8],

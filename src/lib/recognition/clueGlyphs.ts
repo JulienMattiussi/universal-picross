@@ -54,6 +54,10 @@ const STACK_HEIGHT = 1.4
 const STACK_GAP = 0.15
 /** Une coupe se cherche à cette distance (hauteurs typiques) de sa position attendue. */
 const CUT_REACH = 0.3
+/** Prolongement maximal d'un chiffre rogné par le bord de sa bande, en hauteurs typiques. */
+const MAX_EXTENSION = 0.6
+/** Part du contraste propre d'un chiffre au-dessus de laquelle son prolongement est de l'encre. */
+const EXTENSION_RATIO = 0.45
 /** Taille maximale (hauteurs typiques) d'un chiffre reconstitué à partir de morceaux. */
 const MERGED_MAX = 1.3
 /** Le vide toléré entre deux chiffres vaut ce multiple de l'écart médian de l'image... */
@@ -192,6 +196,47 @@ function walk(
   return { kept, gaps }
 }
 
+/**
+ * Prolonge un chiffre rogné par le bord de sa bande (chiffres posés sur le trait du dessous) :
+ * rangée par rangée au-delà du bord, tant que l'encre
+ * continue dans la largeur du chiffre sans déborder des deux côtés (sinon c'est un trait). Les
+ * pixels ajoutés rejoignent le masque.
+ */
+function extendClipped(ink: ClueInk, strip: StripInk, b: Box, h: number): Box {
+  const { width, height, mask } = ink
+  const values: number[] = []
+  for (let y = b.y0; y < b.y1; y++) {
+    for (let x = b.x0; x < b.x1; x++) if (mask[y * width + x]) values.push(ink.ink[y * width + x])
+  }
+  values.sort((p, q) => p - q)
+  const cut = EXTENSION_RATIO * (values[Math.floor(0.9 * (values.length - 1))] ?? 0)
+  // Rangées en travers du sens de lecture : y pour une ligne, x pour une colonne
+  const across = !strip.alongX
+  const at = (a: number, c: number) => (across ? a * width + c : c * width + a)
+  const limit = across ? width : height
+  const [a0, a1] = across ? [b.y0, b.y1] : [b.x0, b.x1]
+  const out = { ...b }
+  const grow = (from: number, dir: 1 | -1) => {
+    let c = from
+    for (let k = 0; k < MAX_EXTENSION * h; k++, c += dir) {
+      if (c < 0 || c >= limit) break
+      const inside: number[] = []
+      for (let a = a0; a < a1; a++) if (ink.ink[at(a, c)] >= cut) inside.push(at(a, c))
+      const outside = (a: number) =>
+        a >= 0 && a < (across ? height : width) && ink.ink[at(a, c)] >= cut
+      if (inside.length === 0 || (outside(a0 - 2) && outside(a1 + 1))) break
+      for (const p of inside) mask[p] = 1
+      if (across) [out.x0, out.x1] = [Math.min(out.x0, c), Math.max(out.x1, c + 1)]
+      else [out.y0, out.y1] = [Math.min(out.y0, c), Math.max(out.y1, c + 1)]
+    }
+  }
+  const [s0, s1] = across ? [strip.box.x0, strip.box.x1] : [strip.box.y0, strip.box.y1]
+  const [c0, c1] = across ? [b.x0, b.x1] : [b.y0, b.y1]
+  if (c0 <= s0) grow(c0 - 1, -1)
+  if (c1 >= s1) grow(c1, 1)
+  return out
+}
+
 export function clueGlyphs(ink: ClueInk): ClueGlyphs {
   const { step } = ink
   const strips = [...ink.rows, ...ink.cols]
@@ -217,6 +262,9 @@ export function clueGlyphs(ink: ClueInk): ClueGlyphs {
     const firstGap = Math.max(maxGap, FIRST_GAP_STEPS * step)
     return list.map((s) => {
       const { kept } = walk(s, items.get(s)!, maxGap, firstGap)
+      // Seulement sous les indices des lignes : dans une colonne, le voisin est un autre chiffre
+      if (s.alongX)
+        for (const m of kept) if (m.kind === 'glyph') m.box = extendClipped(ink, s, m.box, h)
       const pos = (b: Box) => (s.alongX ? b.x0 + b.x1 : b.y0 + b.y1)
       kept.sort((a, b) => pos(a.box) - pos(b.box))
       return { line: s.line, box: s.box, alongX: s.alongX, marks: kept }

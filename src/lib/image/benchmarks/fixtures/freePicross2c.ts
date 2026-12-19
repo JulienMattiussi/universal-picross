@@ -4,6 +4,7 @@ export const freePicross2c: BenchFixture = {
   id: 'free-picross-2c',
   label: 'Free Picross — Level 2-C (15×15)',
   imageUrl: '/test-fixtures/free-picross-2c.webp',
+  grid: 'regular',
   size: { rows: 15, cols: 15 },
   rowClues: [
     [6],

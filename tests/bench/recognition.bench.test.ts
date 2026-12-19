@@ -1,35 +1,33 @@
 import { describe, it, expect } from 'vitest'
-import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
+import { GRID_SHAPE_LABELS, OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
 import { segmentClues, type LineSegmentations } from '@/lib/recognition/clueNumbers'
 import { decodeClues } from '@/lib/recognition/decode'
 import { detectGrid } from '@/lib/recognition/detectGrid'
+import { classifyDigit } from '@/lib/recognition/digitNet'
 import { detectGridFromHint } from '@/lib/recognition/hintedLattice'
+import { clueHypotheses, shippedDigitNet } from '@/lib/recognition/readClues'
+import { corpusGlyphs } from './digits/corpusGlyphs'
 import { loadRaster } from './loadRaster'
 import { writeLatticeOverlay } from './overlay'
+import { print, ShapeTally, table } from './report'
 import { simulateOcr } from '../helpers/simulateOcr'
 
 /**
  * Banc de reconnaissance (`make bench`) : un tableau par étape du pipeline, sur tout le corpus.
  * Les étapes A (détection de la grille) et B (découpage des indices) sont mesurées sur les images ;
- * C (lecture des chiffres) s'y ajoutera ; l'étape D (décodage sous contraintes) est mesurée sur un
+ * C (lecture des chiffres) et la chaîne complète aussi ; l'étape D (décodage sous contraintes) est mesurée sur un
  * OCR simulé.
  */
 
-const print = (text: string) => process.stdout.write(`${text}\n`)
-
-function table(headers: string[], rows: (string | number)[][]): string {
-  const cells = [headers, ...rows.map((r) => r.map(String))]
-  const widths = headers.map((_, c) => Math.max(...cells.map((r) => r[c].length)))
-  const line = (r: string[]) => r.map((v, c) => v.padEnd(widths[c])).join('  ')
-  return [line(cells[0]), widths.map((w) => '-'.repeat(w)).join('  '), ...cells.slice(1).map(line)]
-    .map((l) => `  ${l}`)
-    .join('\n')
-}
+/** Rempli par chaque mesure, affiché à la fin : réussite selon la forme de la grille. */
+const byShape = new ShapeTally()
 
 /** Nombre de chiffres de chaque nombre d'un indice ; une ligne vide peut s'écrire « 0 », « □ » ou rien. */
 const structures = (clue: number[]) =>
   clue[0] === 0 ? ['', '1'] : [clue.map((n) => String(n).length).join(',')]
 const structure = (numbers: unknown[][]) => numbers.map((n) => n.length).join(',')
+
+const shapeOf = (fixtureId: string) => OCR_FIXTURES.find((f) => f.id === fixtureId)!.grid
 
 const same = (a: number[][], b: number[][]) => JSON.stringify(a) === JSON.stringify(b)
 const isTruth = (f: OcrFixture, d: { rows: number[][]; cols: number[][] }) =>
@@ -41,10 +39,15 @@ describe('banc de reconnaissance', () => {
     for (const f of OCR_FIXTURES) {
       const raster = await loadRaster(f.imageUrl)
       expect(raster.data.length).toBe(raster.width * raster.height * 4)
-      rows.push([f.id, `${f.size.cols}×${f.size.rows}`, `${raster.width}×${raster.height}`])
+      rows.push([
+        f.id,
+        GRID_SHAPE_LABELS[f.grid],
+        `${f.size.cols}×${f.size.rows}`,
+        `${raster.width}×${raster.height}`,
+      ])
     }
     print('\nCorpus')
-    print(table(['fixture', 'grille', 'image (px)'], rows))
+    print(table(['fixture', 'forme', 'grille', 'image (px)'], rows))
   })
 
   it('étape A : détection de la grille', async () => {
@@ -61,6 +64,7 @@ describe('banc de reconnaissance', () => {
       const sizeOk = lattice?.cols === f.size.cols && lattice?.rows === f.size.rows
       const layoutOk = lattice?.clueLayout === expectedLayout
       if (sizeOk && layoutOk) correct++
+      byShape.add('A sans clic : grille trouvée', f.grid, sizeOk && layoutOk)
       rows.push([
         f.id,
         `${f.size.cols}×${f.size.rows}`,
@@ -98,6 +102,7 @@ describe('banc de reconnaissance', () => {
       const sizeOk = lattice?.cols === f.size.cols && lattice?.rows === f.size.rows
       const layoutOk = lattice?.clueLayout === (f.clueLayout ?? 'top-left')
       if (sizeOk && layoutOk) correct++
+      byShape.add('A avec deux cases touchées : grille trouvée', f.grid, sizeOk && layoutOk)
       // Doigt imprécis : les deux points décalés d'un quart de case, dans les 4 diagonales
       const { firstCell: a, lastCell: b } = f.gridHint!
       const cellX = Math.abs(b.x - a.x) / (f.size.cols - 1)
@@ -150,6 +155,9 @@ describe('banc de reconnaissance', () => {
         : detectGrid(raster)
       if (lattice?.cols !== f.size.cols || lattice?.rows !== f.size.rows) {
         rows.push([f.id, '-', 'grille fausse', '', '', '', ''])
+        const lines = f.size.rows + f.size.cols
+        byShape.add('B : lignes au bon découpage (en tête)', f.grid, 0, lines)
+        byShape.add('B : lignes au bon découpage (proposé)', f.grid, 0, lines)
         continue
       }
       const start = performance.now()
@@ -169,6 +177,8 @@ describe('banc de reconnaissance', () => {
       check(numbers.rows, f.rowClues)
       check(numbers.cols, f.colClues)
       const lines = f.size.rows + f.size.cols
+      byShape.add('B : lignes au bon découpage (en tête)', f.grid, score.top, lines)
+      byShape.add('B : lignes au bon découpage (proposé)', f.grid, score.proposed, lines)
       totals.lines += lines
       totals.digits += score.digits
       totals.top += score.top
@@ -201,6 +211,79 @@ describe('banc de reconnaissance', () => {
     print(
       `  Total : ${totals.digits}/${totals.lines} lignes au bon nombre de chiffres, découpage juste en tête ${totals.top}, proposé ${totals.proposed}`,
     )
+  })
+
+  it('étape C : lecture des chiffres (modèle livré)', async () => {
+    const net = shippedDigitNet()
+    const byFixture = new Map<string, { right: number; total: number }>()
+    for (const g of await corpusGlyphs()) {
+      const lp = classifyDigit(net, g.features)
+      const read = [...lp.keys()].reduce((a, b) => (lp[b] > lp[a] ? b : a))
+      const score = byFixture.get(g.fixture) ?? { right: 0, total: 0 }
+      score.total++
+      if (read === g.label) score.right++
+      byFixture.set(g.fixture, score)
+      byShape.add(
+        'C : chiffres lus justes (modèle livré, optimiste)',
+        shapeOf(g.fixture),
+        read === g.label,
+      )
+    }
+    const all = [...byFixture.values()]
+    print('\nÉtape C : chiffres lus en tête par le modèle livré')
+    print('  (optimiste : il a appris sur ces images ; mesure honnête dans `make train-digits`)')
+    print(
+      table(
+        ['fixture', 'chiffres justes'],
+        [...byFixture].map(([id, s]) => [id, `${s.right}/${s.total}`]),
+      ),
+    )
+    print(
+      `  Total : ${all.reduce((a, s) => a + s.right, 0)}/${all.reduce((a, s) => a + s.total, 0)}`,
+    )
+  })
+
+  it('chaîne complète : grille, indices, chiffres, décodage', async () => {
+    const rows: (string | number)[][] = []
+    let right = 0
+    let wrongVerified = 0
+    for (const f of OCR_FIXTURES) {
+      const raster = await loadRaster(f.imageUrl)
+      const start = performance.now()
+      const { rectified, lattice } = f.gridHint
+        ? detectGridFromHint(raster, f.gridHint)
+        : detectGrid(raster)
+      if (lattice?.cols !== f.size.cols || lattice?.rows !== f.size.rows) {
+        rows.push([f.id, 'grille fausse', '', '', (performance.now() - start).toFixed(0)])
+        byShape.add('chaîne : grille juste', f.grid, false)
+        byShape.add('chaîne : juste et validée sans confirmation', f.grid, false)
+        continue
+      }
+      const { ink, numbers } = segmentClues(rectified.raster, lattice)
+      const result = decodeClues(clueHypotheses(numbers, ink))
+      const ms = performance.now() - start
+      const truth = result.best !== null && isTruth(f, result.best)
+      if (truth) right++
+      if (result.status === 'verified' && !truth) wrongVerified++
+      byShape.add('chaîne : grille juste', f.grid, truth)
+      byShape.add(
+        'chaîne : juste et validée sans confirmation',
+        f.grid,
+        truth && result.status === 'verified',
+      )
+      byShape.add(
+        'chaîne : fausse validée comme sûre',
+        f.grid,
+        result.status === 'verified' && !truth,
+      )
+      const doubtful = result.status === 'needs-review' ? result.doubtfulLines.length : ''
+      rows.push([f.id, result.status, truth ? 'oui' : 'non', doubtful, ms.toFixed(0)])
+    }
+    print('\nChaîne complète (A, B, C avec le modèle livré, D)')
+    print(table(['fixture', 'statut', 'grille juste', 'lignes à confirmer', 'ms'], rows))
+    print(`  Grilles justes : ${right}/${OCR_FIXTURES.length}`)
+    print(`  Lectures fausses validées comme sûres : ${wrongVerified} (doit rester à 0)`)
+    expect(wrongVerified).toBe(0)
   })
 
   it('étape D : décodage sous contraintes sur un OCR simulé', () => {
@@ -267,5 +350,10 @@ describe('banc de reconnaissance', () => {
     )
     print(`  Lectures fausses validées comme sûres : ${wrongVerified} (doit rester à 0)\n`)
     expect(wrongVerified).toBe(0)
+  })
+
+  it('bilan par forme de grille', () => {
+    print('\nBilan par forme de grille (sur les mesures lancées)')
+    print(byShape.table())
   })
 })

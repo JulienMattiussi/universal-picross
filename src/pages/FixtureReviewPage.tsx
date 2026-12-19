@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import FixtureBoard from '@/components/benchmark/FixtureBoard'
-import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
+import { GRID_SHAPE_LABELS, OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
 import { checkFixture, type FixtureCheck } from '@/lib/image/benchmarks/checkFixture'
 
 interface FixtureReviewPageProps {
@@ -40,7 +40,8 @@ function FixtureSection({ fixture }: { fixture: OcrFixture }) {
         <h2 className="text-lg font-semibold text-txt">
           {fixture.label}{' '}
           <span className="font-normal text-txt-muted">
-            {cols}×{rows} · <span className="font-mono">{fixture.id}</span>
+            {cols}×{rows} · grille {GRID_SHAPE_LABELS[fixture.grid]} ·{' '}
+            <span className="font-mono">{fixture.id}</span>
           </span>
         </h2>
         <CheckSummary check={check} />

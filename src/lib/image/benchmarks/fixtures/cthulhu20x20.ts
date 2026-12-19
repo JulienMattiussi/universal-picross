@@ -4,6 +4,7 @@ export const cthulhu20x20: OcrFixture = {
   id: 'cthulhu-20x20',
   label: 'Cthulhu 20×20 (bandes vertes, nombres à 2 chiffres)',
   imageUrl: '/test-fixtures/cthulhu-20x20.webp',
+  grid: 'regular',
   size: { rows: 20, cols: 20 },
   rowClues: [
     [20],

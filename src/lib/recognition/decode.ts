@@ -12,6 +12,8 @@ export interface DecodeOptions {
   maxSolverCalls?: number
   /** Nombre maximal de combinaisons examinées. */
   maxStates?: number
+  /** Temps maximal de recherche, en millisecondes (sur téléphone, le solveur est bien plus lent). */
+  maxMs?: number
   /**
    * Écart de log-probabilité sous lequel une deuxième combinaison valide rend le résultat
    * ambigu. ln(20) : la meilleure doit être au moins 20 fois plus probable que la suivante.
@@ -27,6 +29,7 @@ export interface DecodeOptions {
 const DEFAULTS: Required<DecodeOptions> = {
   maxSolverCalls: 300,
   maxStates: 50_000,
+  maxMs: 2000,
   ambiguityMargin: Math.log(20),
   minLineConfidence: 0.9,
 }
@@ -201,12 +204,17 @@ export function decodeClues(input: ClueHypotheses, options: DecodeOptions = {}):
 
   const valid: { choice: number[]; cost: number }[] = []
   let limitReached = false
+  const deadline = performance.now() + opts.maxMs
 
   while (heap.size > 0) {
     const state = heap.pop()!
     stats.statesExplored++
     if (valid.length > 0 && state.cost > valid[0].cost + opts.ambiguityMargin) break
-    if (stats.statesExplored > opts.maxStates || stats.solverCalls >= opts.maxSolverCalls) {
+    if (
+      stats.statesExplored > opts.maxStates ||
+      stats.solverCalls >= opts.maxSolverCalls ||
+      performance.now() > deadline
+    ) {
       limitReached = true
       break
     }
@@ -248,8 +256,10 @@ export function decodeClues(input: ClueHypotheses, options: DecodeOptions = {}):
     differingLines: lines.filter((_, i) => v.choice[i] !== bestChoice[i]).map((l) => l.ref),
   }))
 
+  // Recherche interrompue : une rivale proche a pu rester inexplorée, rien n'est sûr
+  const unsure = limitReached || alternatives.length > 0 || doubtfulLines.length > 0
   return {
-    status: alternatives.length > 0 || doubtfulLines.length > 0 ? 'needs-review' : 'verified',
+    status: unsure ? 'needs-review' : 'verified',
     best: build(bestChoice),
     corrections,
     doubtfulLines,
