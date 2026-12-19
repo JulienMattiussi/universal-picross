@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useGameStore } from '@/store/gameStore'
+import { undoableHistory, useGameStore } from '@/store/gameStore'
 import { puzzleFromSolution } from '@/lib/generator'
 import { computeClues } from '@/lib/clues'
 import { solve } from '@/lib/solver'
 
 function freshStore() {
-  useGameStore.setState({ puzzle: null, grid: [], status: 'idle', elapsedSeconds: 0 })
+  useGameStore.setState({ puzzle: null, grid: [], status: 'idle', elapsedSeconds: 0, history: [] })
   return useGameStore.getState()
 }
 
@@ -105,5 +105,67 @@ describe('détection de victoire — puzzle importé', () => {
     // Avec solution = grille vide, checkWin compare à des cases qui doivent toutes
     // être non-remplies, donc remplir des cases empêche toujours la victoire.
     expect(useGameStore.getState().status).toBe('playing')
+  })
+})
+
+describe('annulation', () => {
+  const solution = [
+    [true, true, false],
+    [false, true, false],
+    [true, true, true],
+  ]
+
+  beforeEach(() => {
+    freshStore()
+    useGameStore.getState().loadPuzzle(puzzleFromSolution(solution))
+  })
+
+  const cell = (r: number, c: number) => useGameStore.getState().grid[r][c]
+
+  it('annule tout un geste d’un coup (glisser sur plusieurs cases)', () => {
+    const s = useGameStore.getState()
+    s.beginStroke()
+    s.fillCell(0, 0)
+    s.fillCell(0, 1)
+    s.beginStroke()
+    s.markCell(1, 0)
+
+    useGameStore.getState().undo()
+    expect(cell(1, 0)).toBe('unknown')
+    expect(cell(0, 1)).toBe('filled')
+    useGameStore.getState().undo()
+    expect([cell(0, 0), cell(0, 1)]).toEqual(['unknown', 'unknown'])
+  })
+
+  it('ignore les gestes qui n’ont rien changé', () => {
+    const s = useGameStore.getState()
+    s.beginStroke()
+    s.fillCell(0, 0)
+    s.beginStroke()
+    s.beginStroke()
+    expect(
+      undoableHistory(useGameStore.getState().history, useGameStore.getState().grid),
+    ).toHaveLength(1)
+    useGameStore.getState().undo()
+    expect(cell(0, 0)).toBe('unknown')
+    useGameStore.getState().undo()
+    expect(cell(0, 0)).toBe('unknown')
+  })
+
+  it('repart d’un historique vide à chaque nouvelle partie', () => {
+    const s = useGameStore.getState()
+    s.beginStroke()
+    s.fillCell(0, 0)
+    s.reset()
+    expect(useGameStore.getState().history).toEqual([])
+  })
+
+  it('n’annule plus une fois la partie gagnée', () => {
+    const s = useGameStore.getState()
+    s.beginStroke()
+    solution.forEach((row, r) => row.forEach((f, c) => f && useGameStore.getState().fillCell(r, c)))
+    expect(useGameStore.getState().status).toBe('solved')
+    useGameStore.getState().undo()
+    expect(useGameStore.getState().status).toBe('solved')
   })
 })

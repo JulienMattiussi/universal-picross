@@ -30,6 +30,7 @@ export const de: TranslationKeys = {
     cheatedText: 'Der Löser hat alles gemacht… wir verraten nichts 🤫',
     solvedIn: 'Gelöst in {time}',
     continue: 'Weiter',
+    undo: 'Rückgängig',
   },
   inputMode: {
     fill: 'Füllen',

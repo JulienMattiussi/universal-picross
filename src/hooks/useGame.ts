@@ -1,4 +1,4 @@
-import { useGameStore } from '@/store/gameStore'
+import { undoableHistory, useGameStore } from '@/store/gameStore'
 
 /**
  * Hook principal exposant les actions et l'état de jeu courant.
@@ -15,6 +15,9 @@ export function useGame() {
   const applyGrid = useGameStore((s) => s.applyGrid)
   const reset = useGameStore((s) => s.reset)
   const setStatus = useGameStore((s) => s.setStatus)
+  const beginStroke = useGameStore((s) => s.beginStroke)
+  const undo = useGameStore((s) => s.undo)
+  const canUndo = useGameStore((s) => undoableHistory(s.history, s.grid).length > 0)
 
   return {
     puzzle,
@@ -28,5 +31,8 @@ export function useGame() {
     applyGrid,
     reset,
     setStatus,
+    beginStroke,
+    undo,
+    canUndo,
   }
 }

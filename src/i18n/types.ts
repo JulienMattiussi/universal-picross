@@ -35,6 +35,7 @@ export interface TranslationKeys {
     /** {time} : temps de résolution */
     solvedIn: string
     continue: string
+    undo: string
   }
 
   inputMode: {

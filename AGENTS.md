@@ -161,6 +161,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
   - **Clic droit** : toujours mark/unmark, avec support du drag (glisser).
   - **Long-press** (mobile, 400ms) : bascule mark en mode fill uniquement.
   - **Drag** : fonctionne pour les 3 modes (fill, mark, erase) + clic droit.
+- **Annuler** (bouton du jeu, Ctrl+Z) : un geste entier s'annule d'un coup. `GamePage` appelle `beginStroke` au début de chaque toucher sur la grille (`onPointerDownCapture`), qui range la grille de départ dans `history` ; un geste qui n'a rien changé est ignoré (`undoableHistory`). Historique vidé à chaque nouvelle partie, plus d'annulation une fois gagné.
 - Le calcul de `cellSize` s'adapte à la taille de la grille et de l'écran :
   - **Desktop** (>= 640px) : taille fixe de 32px.
   - **Mobile** (< 640px) : calculé pour que `(maxRowClueCount + cols) * cellSize` tienne dans la largeur de l'écran, min 12px. Ne pas appliquer de contrainte de largeur sur desktop (régression constatée).

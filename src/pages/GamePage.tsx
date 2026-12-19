@@ -20,7 +20,19 @@ interface GamePageProps {
 }
 
 export default function GamePage({ importMode, onBack }: GamePageProps) {
-  const { puzzle, grid, status, cheated, fillCell, markCell, clearCell, reset } = useGame()
+  const {
+    puzzle,
+    grid,
+    status,
+    cheated,
+    fillCell,
+    markCell,
+    clearCell,
+    reset,
+    beginStroke,
+    undo,
+    canUndo,
+  } = useGame()
   const t = useTranslation()
   const { formatted } = useTimer()
   useLibraryRecording()
@@ -58,6 +70,18 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
     setPrevPuzzle(puzzle)
     setInputMode('fill')
   }
+
+  // Ctrl+Z (Cmd+Z) annule le dernier geste
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault()
+        undo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [undo])
 
   useEffect(() => {
     boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -101,13 +125,23 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
                 {cheated ? t.game.cheater : t.game.bravo}
               </span>
             )}
-            <Button variant="ghost" size="sm" onClick={reset}>
-              {t.common.restart}
-            </Button>
+            <div className="flex gap-1">
+              <Button variant="ghost" size="sm" onClick={undo} disabled={!canUndo}>
+                ↶ {t.game.undo}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={reset}>
+                {t.common.restart}
+              </Button>
+            </div>
           </div>
 
           {/* Plateau */}
-          <div ref={boardRef} className="overflow-auto max-w-full">
+          {/* Chaque geste sur la grille commence ici : ce qu'il change s'annule d'un coup */}
+          <div
+            ref={boardRef}
+            className="overflow-auto max-w-full"
+            onPointerDownCapture={beginStroke}
+          >
             <GameBoard
               puzzle={puzzle}
               grid={grid}
