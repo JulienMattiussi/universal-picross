@@ -14,6 +14,14 @@ export interface Point {
   y: number
 }
 
+/** Rectangle en pixels : [x0, x1[ × [y0, y1[. */
+export interface Box {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
 /**
  * Indication de l'utilisateur : un point dans la case en haut à gauche et un point dans la case
  * en bas à droite de la grille, en pixels de l'image d'origine.

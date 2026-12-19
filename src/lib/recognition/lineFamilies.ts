@@ -1,3 +1,5 @@
+import type { Box } from '@/lib/recognition/types'
+
 /**
  * Traits droits d'une image, même inclinés (photo de biais), par transformée de Hough.
  *
@@ -44,14 +46,6 @@ interface Edges {
   along: Float32Array
   slope: Float32Array
   count: number
-}
-
-/** Zone de l'image (en pixels) à laquelle limiter la recherche des traits. */
-export interface Box {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
 }
 
 /** Gradient de Sobel ; rend les contours de chaque famille dans son propre repère. */

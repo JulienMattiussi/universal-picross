@@ -1,4 +1,4 @@
-import { detectLineFamilies, type Box, type FamilyLine } from '@/lib/recognition/lineFamilies'
+import { detectLineFamilies, type FamilyLine } from '@/lib/recognition/lineFamilies'
 import { toLuminance } from '@/lib/recognition/raster'
 import {
   applyHomography,
@@ -8,7 +8,7 @@ import {
   warpPerspective,
   type Homography,
 } from '@/lib/recognition/resample'
-import type { Raster } from '@/lib/recognition/types'
+import type { Box, Raster } from '@/lib/recognition/types'
 
 /**
  * Redressement d'une photo d'écran : rend une image où les traits de la grille sont
