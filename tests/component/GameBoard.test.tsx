@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import GameBoard from '@/components/game/GameBoard'
-import { generatePuzzle } from '@/lib/generator'
 import type { PlayGrid } from '@/lib/types'
 
 function makePlayGrid(rows: number, cols: number): PlayGrid {
@@ -9,12 +8,19 @@ function makePlayGrid(rows: number, cols: number): PlayGrid {
 }
 
 describe('GameBoard', () => {
-  it('rend la grille et les indices', async () => {
-    const puzzle = await generatePuzzle(5)
+  it('rend la grille et les indices', () => {
+    const puzzle = {
+      rows: 5,
+      cols: 5,
+      clues: {
+        rows: [[5], [1, 1], [5], [1, 1], [5]],
+        cols: [[5], [1, 1, 1], [1, 1, 1], [1, 1, 1], [5]],
+      },
+    }
     const grid = makePlayGrid(5, 5)
     render(<GameBoard puzzle={puzzle} grid={grid} onFill={vi.fn()} onMark={vi.fn()} />)
     expect(screen.getByRole('grid')).toBeInTheDocument()
-    expect(screen.getAllByRole('button').length).toBeGreaterThanOrEqual(25)
+    expect(screen.getAllByRole('gridcell').length).toBeGreaterThanOrEqual(25)
   })
 
   it('affiche les indices numériques des lignes', () => {

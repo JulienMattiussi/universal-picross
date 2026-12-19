@@ -1,10 +1,11 @@
+import BackButton from '@/components/ui/BackButton'
 import { useEffect, useRef, useState } from 'react'
 import GameBoard from '@/components/game/GameBoard'
 import type { InputMode } from '@/components/game/GameGrid'
 import InputModeToggle from '@/components/game/InputModeToggle'
 import VictoryOverlay from '@/components/game/VictoryOverlay'
-import ImportPanel from '@/components/importer/ImportPanel'
 import PhotoToPuzzlePanel from '@/components/photoToPuzzle/PhotoToPuzzlePanel'
+import RecognitionPanel from '@/components/recognition/RecognitionPanel'
 import SolverPanel from '@/components/solver/SolverPanel'
 import Button from '@/components/ui/Button'
 import { useGame } from '@/hooks/useGame'
@@ -12,7 +13,7 @@ import { useTimer } from '@/hooks/useTimer'
 import { useTranslation } from '@/i18n/useTranslation'
 
 interface GamePageProps {
-  /** Mode d'entrée : 'image'/'camera' pour OCR, 'photo' pour photo-to-puzzle, undefined pour génération */
+  /** Mode d'entrée : 'image'/'camera' pour la reconnaissance d'un picross, 'photo' pour photo-to-puzzle, undefined pour génération */
   importMode?: 'image' | 'camera' | 'photo'
   onBack: () => void
 }
@@ -44,15 +45,19 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
     return Math.max(12, Math.floor(available / totalCols))
   })()
 
-  // Quand le puzzle est chargé depuis l'import, masquer l'ImportPanel
-  useEffect(() => {
-    if (importMode && !importDone && status === 'playing') {
-      setImportDone(true)
-    }
-  }, [importMode, importDone, status])
+  // Quand le puzzle est chargé depuis l'import, masquer le panneau d'import
+  // (ajustement pendant le rendu plutôt que dans un effet, cf. react.dev "you might not need an effect")
+  if (importMode && !importDone && status === 'playing') {
+    setImportDone(true)
+  }
+
+  const [prevPuzzle, setPrevPuzzle] = useState(puzzle)
+  if (puzzle !== prevPuzzle) {
+    setPrevPuzzle(puzzle)
+    setInputMode('fill')
+  }
 
   useEffect(() => {
-    setInputMode('fill')
     boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [puzzle])
 
@@ -62,18 +67,17 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
     <main className="flex flex-col items-center gap-6 py-6 px-4 min-h-svh">
       {/* Breadcrumb */}
       <div className="w-full max-w-2xl">
-        <button
-          onClick={onBack}
-          className="text-sm text-txt-muted hover:text-txt-secondary transition-colors cursor-pointer"
-        >
-          ← {t.common.back}
-        </button>
+        <BackButton onClick={onBack} label={t.common.back} />
       </div>
 
       {/* Flux import */}
       {showImport && (
         <div className="w-full max-w-sm">
-          {importMode === 'photo' ? <PhotoToPuzzlePanel /> : <ImportPanel mode={importMode!} />}
+          {importMode === 'photo' ? (
+            <PhotoToPuzzlePanel />
+          ) : (
+            <RecognitionPanel mode={importMode!} />
+          )}
         </div>
       )}
 

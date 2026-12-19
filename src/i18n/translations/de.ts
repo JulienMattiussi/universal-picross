@@ -3,6 +3,7 @@ import type { TranslationKeys } from '../types'
 export const de: TranslationKeys = {
   common: {
     back: 'Startseite',
+    previous: 'Zurück',
     cancel: 'Abbrechen',
     restart: 'Neustart',
   },
@@ -40,27 +41,38 @@ export const de: TranslationKeys = {
   import: {
     phaseUploadImage: 'Bild laden',
     phaseUploadCamera: 'Foto aufnehmen',
-    phaseSelecting: 'Rasterauswahl',
-    phaseMosaic: 'Schnittprüfung',
-    phaseRecognizing: 'Ziffernerkennung',
-    phaseValidating: 'Hinweisvalidierung',
-    phaseCorrecting: 'Hinweiskorrektur',
-    recognizingProgress: 'Ziffern werden erkannt…',
-    extracting: 'Raster wird in Zellen geschnitten…',
-    errorGridDetect:
-      'Rasterlinien konnten nicht erkannt werden. Versuchen Sie den Bereich genauer auszuwählen.',
-    errorCutting: 'Fehler beim Schneiden.',
   },
-  corner: {
-    instruction1: 'Klicken Sie auf die erste Ecke des Rasters (z.B. oben links).',
-    instruction1cell: 'Klicken Sie in eine Zelle oben links im Raster.',
-    instruction2: 'Klicken Sie auf die gegenüberliegende Ecke (z.B. unten rechts).',
-    instruction2cell: 'Klicken Sie in eine Zelle unten rechts im Raster.',
-    instructionAuto: 'Raster automatisch erkannt. Passen Sie es bei Bedarf an und bestätigen Sie.',
-    instructionManual: 'Ziehen Sie die Punkte zum Anpassen, dann bestätigen.',
-    validateSelection: 'Auswahl bestätigen',
-    detectedBW: 'Raster automatisch erkannt. (S&W)',
-    detectedColor: 'Raster automatisch erkannt. (Farbe)',
+  recognition: {
+    phaseIntro: 'Erkennung des Picross beginnt',
+    introText:
+      'Die App sucht zuerst das Gitter und liest dann die Hinweise. Bei jedem Schritt kannst du prüfen und korrigieren.',
+    introStart: 'Starten',
+    stepImage: 'Bild',
+    stepGrid: 'Gitter',
+    stepClues: 'Hinweise',
+    phaseLocating: 'Gitter wird gesucht…',
+    gridNotFound: 'Gitter nicht gefunden: positioniere es, indem du zwei Felder antippst.',
+    phaseTap: 'Gitter positionieren',
+    tapFirst: 'Tippe auf das Feld oben links im Gitter.',
+    tapSecond: 'Tippe jetzt auf das Feld unten rechts.',
+    tapRestart: 'Neu beginnen',
+    phaseConfirmGrid: 'Ist das das Gitter {icon}?',
+    gridFound: 'Gitter mit {cols} × {rows} Feldern',
+    gridConfirm: 'Ja, Hinweise lesen',
+    gridReject: 'Nein, manuell positionieren',
+    phaseReading: 'Hinweise werden gelesen…',
+    phaseReview: 'Hinweise prüfen',
+    reviewIntro: 'Diese Zeilen sind unsicher: korrigiere sie bei Bedarf.',
+    reviewFailed: 'Das Lesen ist fehlgeschlagen: prüfe die Hinweise.',
+    rowLabel: 'Zeile {n}',
+    colLabel: 'Spalte {n}',
+    showAll: 'Alle Zeilen anzeigen',
+    play: 'Spielen',
+    errorInvalid: 'Ungültiger Hinweis: Zahlen durch Leerzeichen getrennt.',
+    errorNoSolution: 'Diese Hinweise haben keine Lösung: prüfe sie.',
+    errorSeveralSolutions: 'Diese Hinweise haben mehrere Lösungen: prüfe sie.',
+    errorFailed: 'Die Erkennung ist fehlgeschlagen.',
+    duration: 'in {s} s',
   },
   uploader: {
     dropOrClick: 'Bild hierher ziehen oder',
@@ -72,33 +84,6 @@ export const de: TranslationKeys = {
     capture: 'Aufnehmen',
     photoTaken: 'Foto aufgenommen',
     takePhotoButton: 'Foto aufnehmen',
-  },
-  mosaic: {
-    detected:
-      'Raster erkannt: {rows} × {cols}. Überprüfen Sie, ob jede Zelle korrekt geschnitten ist.',
-    legend: 'Orange Zellen = Hinweise (außerhalb). Graue Zellen = Spielraster.',
-    continueOCR: 'Weiter → Ziffernerkennung',
-    recrop: 'Neu zuschneiden',
-  },
-  corrector: {
-    noSolution:
-      'Keine Lösung mit den erkannten Hinweisen gefunden. Korrigieren Sie die falschen Werte und bestätigen Sie.',
-    columns: 'Spalten',
-    rows: 'Zeilen',
-    stillNoSolution:
-      'Das Raster hat immer noch keine Lösung. Bitte überprüfen Sie die Hinweise erneut.',
-    backButton: '← Zurück',
-    validateAndPlay: 'Bestätigen und spielen',
-  },
-  validator: {
-    noSolutionWarning:
-      'Keine Lösung mit diesen Hinweisen gefunden — die Erkennung hat sich wahrscheinlich bei einer oder mehreren Ziffern geirrt. Überprüfen und korrigieren Sie.',
-    column: 'Spalte {n}',
-    row: 'Zeile {n}',
-    xOfY: '{current} von {total}',
-    previous: '← Zurück',
-    finish: 'Fertig ✓',
-    validateNext: 'Bestätigen →',
   },
   photoToPuzzle: {
     title: 'Foto zu Puzzle',
@@ -117,11 +102,6 @@ export const de: TranslationKeys = {
     title: 'Optionen',
     language: 'Sprache',
     darkMode: 'Dunkelmodus',
-    offlineMode: 'Offline-Modus',
-    offlineDesc:
-      'Lädt OCR-Daten (~15 MB) vor, um Bilder ohne Internetverbindung importieren zu können.',
-    offlineDownloading: 'Download läuft…',
-    offlineReady: 'OCR-Daten im Cache',
   },
   languages: {
     fr: 'Français',

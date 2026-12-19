@@ -4,7 +4,7 @@ help: ## Display available commands
 	@fgrep -h "##" $(MAKEFILE_LIST) | fgrep -v fgrep | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
 install: ## Install all dependencies
-	npm install --legacy-peer-deps
+	npm install
 	npx playwright install chromium
 
 start: ## Start application in development
@@ -38,6 +38,12 @@ test-watch: ## Run unit and component tests in watch mode
 
 test-coverage: ## Run tests with coverage report
 	npm run test:coverage
+
+bench: ## Banc de reconnaissance OCR dans Node (corpus de fixtures)
+	npm run bench
+
+train-digits: ## Entraîne le classifieur de chiffres et réécrit ses poids (src/lib/recognition/digitWeights.ts)
+	npm run train:digits
 
 test-e2e: ## Run e2e tests with Playwright (starts dev server automatically)
 	npm run test:e2e

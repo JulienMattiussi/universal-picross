@@ -5,7 +5,7 @@ test.describe('Générateur de puzzle', () => {
     await page.goto('/')
 
     // Le générateur est visible
-    await expect(page.getByText('Nouveau puzzle')).toBeVisible()
+    await expect(page.getByText('Générer un picross')).toBeVisible()
 
     // Clic sur Générer
     await page.getByRole('button', { name: 'Générer' }).click()

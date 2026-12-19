@@ -2,14 +2,22 @@ import { useEffect, useState } from 'react'
 import HomePage, { type ImportMode } from '@/pages/HomePage'
 import GamePage from '@/pages/GamePage'
 import OptionsPage from '@/pages/OptionsPage'
-import TemplatesPage from '@/pages/TemplatesPage'
-import OcrBenchmarkPage from '@/pages/OcrBenchmarkPage'
+import FixtureReviewPage from '@/pages/FixtureReviewPage'
 import { useDebugStore } from '@/store/debugStore'
 import { useGameStore } from '@/store/gameStore'
-import { useSettingsStore } from '@/store/settingsStore'
-import { isOCRCached, preloadOCR } from '@/lib/preloadOCR'
 
-type Page = 'home' | 'game' | 'options' | 'templates' | 'ocr-bench'
+function DebugChip({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      className="bg-surface-inverse text-txt-inverse text-xs font-mono px-2 py-0.5 rounded-full select-none cursor-pointer hover:opacity-80"
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  )
+}
+
+type Page = 'home' | 'game' | 'options' | 'fixtures'
 
 export default function App() {
   const { debug, toggle } = useDebugStore()
@@ -26,15 +34,6 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [toggle])
-
-  // Préchargement OCR silencieux si le mode offline est activé
-  useEffect(() => {
-    const { offlineMode } = useSettingsStore.getState()
-    if (!offlineMode) return
-    isOCRCached().then((cached) => {
-      if (!cached) preloadOCR()
-    })
-  }, [])
 
   const handleImport = (mode: ImportMode) => {
     // Reset le jeu précédent pour que l'import reparte de zéro
@@ -64,23 +63,11 @@ export default function App() {
       )}
       {page === 'game' && <GamePage importMode={importMode} onBack={goHome} />}
       {page === 'options' && <OptionsPage onBack={goHome} />}
-      {page === 'templates' && <TemplatesPage onBack={goHome} />}
-      {page === 'ocr-bench' && <OcrBenchmarkPage onBack={goHome} />}
+      {page === 'fixtures' && <FixtureReviewPage onBack={goHome} />}
 
       {debug && (
         <div className="fixed top-3 right-3 flex gap-2 items-center">
-          <button
-            className="bg-surface-inverse text-txt-inverse text-xs font-mono px-2 py-0.5 rounded-full select-none cursor-pointer hover:opacity-80"
-            onClick={() => setPage('ocr-bench')}
-          >
-            ocr-bench
-          </button>
-          <button
-            className="bg-surface-inverse text-txt-inverse text-xs font-mono px-2 py-0.5 rounded-full select-none cursor-pointer hover:opacity-80"
-            onClick={() => setPage('templates')}
-          >
-            templates
-          </button>
+          <DebugChip label="fixtures" onClick={() => setPage('fixtures')} />
         </div>
       )}
     </>

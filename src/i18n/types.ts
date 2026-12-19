@@ -5,6 +5,7 @@ export const LOCALES: Locale[] = ['fr', 'en', 'it', 'de', 'es']
 export interface TranslationKeys {
   common: {
     back: string
+    previous: string
     cancel: string
     restart: string
   }
@@ -47,27 +48,38 @@ export interface TranslationKeys {
   import: {
     phaseUploadImage: string
     phaseUploadCamera: string
-    phaseSelecting: string
-    phaseMosaic: string
-    phaseRecognizing: string
-    phaseValidating: string
-    phaseCorrecting: string
-    recognizingProgress: string
-    extracting: string
-    errorGridDetect: string
-    errorCutting: string
   }
 
-  corner: {
-    instruction1: string
-    instruction1cell: string
-    instruction2: string
-    instruction2cell: string
-    instructionAuto: string
-    instructionManual: string
-    validateSelection: string
-    detectedBW: string
-    detectedColor: string
+  recognition: {
+    phaseIntro: string
+    introText: string
+    introStart: string
+    stepImage: string
+    stepGrid: string
+    stepClues: string
+    phaseLocating: string
+    gridNotFound: string
+    phaseTap: string
+    tapFirst: string
+    tapSecond: string
+    tapRestart: string
+    phaseConfirmGrid: string
+    gridFound: string
+    gridConfirm: string
+    gridReject: string
+    phaseReading: string
+    phaseReview: string
+    reviewIntro: string
+    reviewFailed: string
+    rowLabel: string
+    colLabel: string
+    showAll: string
+    play: string
+    errorInvalid: string
+    errorNoSolution: string
+    errorSeveralSolutions: string
+    errorFailed: string
+    duration: string
   }
 
   uploader: {
@@ -81,32 +93,6 @@ export interface TranslationKeys {
     capture: string
     photoTaken: string
     takePhotoButton: string
-  }
-
-  mosaic: {
-    detected: string
-    legend: string
-    continueOCR: string
-    recrop: string
-  }
-
-  corrector: {
-    noSolution: string
-    columns: string
-    rows: string
-    stillNoSolution: string
-    backButton: string
-    validateAndPlay: string
-  }
-
-  validator: {
-    noSolutionWarning: string
-    column: string
-    row: string
-    xOfY: string
-    previous: string
-    finish: string
-    validateNext: string
   }
 
   photoToPuzzle: {
@@ -127,10 +113,6 @@ export interface TranslationKeys {
     title: string
     language: string
     darkMode: string
-    offlineMode: string
-    offlineDesc: string
-    offlineDownloading: string
-    offlineReady: string
   }
 
   languages: {

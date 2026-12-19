@@ -18,7 +18,7 @@ function adjustForUniqueness(
   original: SolutionGrid,
   maxAttempts: number,
 ): { solution: SolutionGrid; unique: boolean } {
-  let current = cloneSolution(original)
+  const current = cloneSolution(original)
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const clues = computeClues(current)

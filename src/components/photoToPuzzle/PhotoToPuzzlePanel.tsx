@@ -1,6 +1,7 @@
+import BackButton from '@/components/ui/BackButton'
 import { useRef, useState } from 'react'
-import ImageUploader from '@/components/importer/ImageUploader'
-import CameraCapture from '@/components/importer/CameraCapture'
+import ImageUploader from '@/components/capture/ImageUploader'
+import CameraCapture from '@/components/capture/CameraCapture'
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import PixelPreview from './PixelPreview'
@@ -106,12 +107,7 @@ export default function PhotoToPuzzlePanel() {
     <div className="flex flex-col gap-3 p-4 bg-surface-card rounded-xl border border-brd shadow-sm">
       <div className="flex items-center gap-2">
         {phase !== 'upload' && (
-          <button
-            onClick={handleBack}
-            className="text-txt-muted hover:text-txt-secondary transition-colors cursor-pointer text-sm"
-          >
-            ←
-          </button>
+          <BackButton onClick={handleBack} label={t.common.previous} iconOnly />
         )}
         <h3 className="font-semibold text-txt">{PHASE_TITLES[phase]}</h3>
       </div>
