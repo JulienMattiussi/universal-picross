@@ -41,16 +41,6 @@ export const it: TranslationKeys = {
   import: {
     phaseUploadImage: "Carica un'immagine",
     phaseUploadCamera: 'Scatta una foto',
-    phaseSelecting: 'Selezione della griglia',
-    phaseMosaic: 'Verifica del taglio',
-    phaseRecognizing: 'Riconoscimento delle cifre',
-    phaseValidating: 'Validazione degli indizi',
-    phaseCorrecting: 'Correzione degli indizi',
-    recognizingProgress: 'Riconoscimento delle cifre…',
-    extracting: 'Taglio della griglia in celle…',
-    errorGridDetect:
-      "Impossibile rilevare le linee della griglia. Prova a selezionare l'area con più precisione.",
-    errorCutting: 'Errore durante il taglio.',
   },
   recognition: {
     phaseIntro: 'Inizio del riconoscimento del picross',
@@ -84,17 +74,6 @@ export const it: TranslationKeys = {
     errorFailed: 'Il riconoscimento è fallito.',
     duration: 'in {s} s',
   },
-  corner: {
-    instruction1: 'Clicca sul primo angolo della griglia (es. in alto a sinistra).',
-    instruction1cell: 'Clicca dentro una cella in alto a sinistra della griglia.',
-    instruction2: "Clicca sull'angolo opposto (es. in basso a destra).",
-    instruction2cell: 'Clicca dentro una cella in basso a destra della griglia.',
-    instructionAuto: 'Griglia rilevata automaticamente. Regola se necessario, poi conferma.',
-    instructionManual: 'Trascina i punti per regolare, poi conferma.',
-    validateSelection: 'Conferma selezione',
-    detectedBW: 'Griglia rilevata automaticamente. (B&N)',
-    detectedColor: 'Griglia rilevata automaticamente. (Colore)',
-  },
   uploader: {
     dropOrClick: "Trascina un'immagine qui o",
     clickToChoose: 'clicca per scegliere',
@@ -105,32 +84,6 @@ export const it: TranslationKeys = {
     capture: 'Cattura',
     photoTaken: 'Foto scattata',
     takePhotoButton: 'Scatta una foto',
-  },
-  mosaic: {
-    detected:
-      'Griglia rilevata: {rows} × {cols}. Verifica che ogni cella sia tagliata correttamente.',
-    legend: 'Celle arancioni = indizi (fuori griglia). Celle grigie = interno della griglia.',
-    continueOCR: 'Continua → Riconoscimento cifre',
-    recrop: 'Ritaglia',
-  },
-  corrector: {
-    noSolution:
-      'Nessuna soluzione trovata con gli indizi riconosciuti. Correggi i valori errati e conferma.',
-    columns: 'Colonne',
-    rows: 'Righe',
-    stillNoSolution: 'La griglia non ha ancora soluzione. Controlla di nuovo gli indizi.',
-    backButton: '← Indietro',
-    validateAndPlay: 'Conferma e gioca',
-  },
-  validator: {
-    noSolutionWarning:
-      'Nessuna soluzione trovata con questi indizi — il riconoscimento ha probabilmente sbagliato su una o più cifre. Verifica e correggi.',
-    column: 'Colonna {n}',
-    row: 'Riga {n}',
-    xOfY: '{current} di {total}',
-    previous: '← Precedente',
-    finish: 'Fine ✓',
-    validateNext: 'Conferma →',
   },
   photoToPuzzle: {
     title: 'Foto a puzzle',
@@ -149,10 +102,6 @@ export const it: TranslationKeys = {
     title: 'Opzioni',
     language: 'Lingua',
     darkMode: 'Modalità scura',
-    offlineMode: 'Modalità offline',
-    offlineDesc: 'Precarica i dati OCR (~15 MB) per importare immagini senza connessione internet.',
-    offlineDownloading: 'Download in corso…',
-    offlineReady: 'Dati OCR in cache',
   },
   languages: {
     fr: 'Français',

@@ -48,15 +48,6 @@ export interface TranslationKeys {
   import: {
     phaseUploadImage: string
     phaseUploadCamera: string
-    phaseSelecting: string
-    phaseMosaic: string
-    phaseRecognizing: string
-    phaseValidating: string
-    phaseCorrecting: string
-    recognizingProgress: string
-    extracting: string
-    errorGridDetect: string
-    errorCutting: string
   }
 
   recognition: {
@@ -91,18 +82,6 @@ export interface TranslationKeys {
     duration: string
   }
 
-  corner: {
-    instruction1: string
-    instruction1cell: string
-    instruction2: string
-    instruction2cell: string
-    instructionAuto: string
-    instructionManual: string
-    validateSelection: string
-    detectedBW: string
-    detectedColor: string
-  }
-
   uploader: {
     dropOrClick: string
     clickToChoose: string
@@ -114,32 +93,6 @@ export interface TranslationKeys {
     capture: string
     photoTaken: string
     takePhotoButton: string
-  }
-
-  mosaic: {
-    detected: string
-    legend: string
-    continueOCR: string
-    recrop: string
-  }
-
-  corrector: {
-    noSolution: string
-    columns: string
-    rows: string
-    stillNoSolution: string
-    backButton: string
-    validateAndPlay: string
-  }
-
-  validator: {
-    noSolutionWarning: string
-    column: string
-    row: string
-    xOfY: string
-    previous: string
-    finish: string
-    validateNext: string
   }
 
   photoToPuzzle: {
@@ -160,10 +113,6 @@ export interface TranslationKeys {
     title: string
     language: string
     darkMode: string
-    offlineMode: string
-    offlineDesc: string
-    offlineDownloading: string
-    offlineReady: string
   }
 
   languages: {

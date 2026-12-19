@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { it } from 'vitest'
-import { OCR_FIXTURES } from '@/lib/image/benchmarks'
+import { OCR_FIXTURES } from '@/lib/corpus'
 import {
   decodeDigitNet,
   forward,

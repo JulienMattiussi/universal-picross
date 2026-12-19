@@ -1,4 +1,4 @@
-import { GRID_SHAPE_LABELS, type GridShape } from '@/lib/image/benchmarks'
+import { GRID_SHAPE_LABELS, type GridShape } from '@/lib/corpus'
 
 /** Mise en forme des résultats des bancs : texte brut dans la sortie des tests. */
 

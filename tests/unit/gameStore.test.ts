@@ -74,7 +74,7 @@ describe('détection de victoire — puzzle importé', () => {
     const puzzle = puzzleFromSolution(emptyGrid)
     puzzle.clues = computeClues(realSolution)
 
-    // Correction appliquée dans ImportPanel.handleValidationComplete
+    // Comme puzzleFromClues (import d'un picross) : la solution vient du solveur
     const solved = solve(puzzle)
     expect(solved).not.toBeNull()
     if (solved) puzzle.solution = solved

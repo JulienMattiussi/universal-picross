@@ -22,7 +22,6 @@ L'application fonctionne sur mobile et desktop, peut être installée comme une 
 | Prettier | Formatage |
 | ESLint (typescript-eslint) | Linting |
 | vite-plugin-pwa | Service Worker + manifest |
-| Tesseract.js | OCR (lazy-load, ~15 MB) |
 
 ---
 
@@ -36,25 +35,12 @@ src/
 │   ├── solver.ts               # solve + countSolutions (unicité)
 │   ├── generator.ts            # generatePuzzle (async, Web Worker)
 │   ├── generatorWorker.ts      # Worker dédié à la génération
-│   ├── image/                  # Traitement d'image (modulaire)
-│   │   ├── types.ts            # Point, GridCellsResult, GridStructure, Band
-│   │   ├── profiles.ts         # Analyse luminosité, saturation, edges
-│   │   ├── canvas.ts           # Manipulation canvas, Otsu, normalisation
-│   │   ├── gridDetection.ts    # Détection de grille (dark, extended, bandes, hue)
-│   │   ├── gridBounds.ts       # Détection des bornes (dark + edge scan)
-│   │   ├── cellExtraction.ts   # Découpe des cases
-│   │   ├── ocr.ts              # Reconnaissance OCR (banque apprise → Tesseract → templates)
-│   │   ├── templateMatch.ts, hausdorffMatch.ts, templateBank.ts  # Matching de chiffres
-│   │   ├── learnedBank.ts, bankRegistry.ts, bankPacks/           # Banques apprises par jeu
-│   │   ├── debugLog.ts         # Logs du mode diagnostic
-│   │   ├── benchmarks/         # Corpus OCR et banc de mesure
-│   │   │   ├── types.ts        # OcrFixture, BenchFixture, ClueLayout
-│   │   │   ├── fixtures/       # Une fixture par image (solution transcrite)
-│   │   │   ├── checkFixture.ts # Contrôle d'une transcription (totaux, unicité)
-│   │   │   ├── runner.ts       # Banc OCR (méthodes génériques par blob)
-│   │   │   └── index.ts        # OCR_FIXTURES, BENCH_FIXTURES
-│   │   └── index.ts            # Ré-exports publics
-│   ├── recognition/            # Nouveau pipeline de reconnaissance (sans DOM, cf. plus bas)
+│   ├── corpus/                 # Corpus de reconnaissance : images avec solution transcrite
+│   │   ├── types.ts            # OcrFixture, ClueLayout, GridShape
+│   │   ├── fixtures/           # Une fixture par image (solution transcrite)
+│   │   ├── checkFixture.ts     # Contrôle d'une transcription (totaux, unicité)
+│   │   └── index.ts            # OCR_FIXTURES
+│   ├── recognition/            # Reconnaissance d'un picross dans une image (sans DOM, cf. plus bas)
 │   │   ├── types.ts            # Raster, LineHypothesis, ClueHypotheses, DecodeResult
 │   │   ├── raster.ts           # Luminance et flou d'un Raster
 │   │   ├── resample.ts         # Homographies, réduction, redressement d'un Raster
@@ -80,12 +66,11 @@ src/
 │   │   ├── recognitionWorker.ts   # Worker : toute la reconnaissance hors du fil de l'interface
 │   │   └── recognitionSession.ts  # Client du worker (une session par image)
 │   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
-│   ├── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
-│   └── preloadOCR.ts           # Préchargement Tesseract offline
+│   └── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
 ├── store/
 │   ├── gameStore.ts     # Zustand — état de jeu (puzzle, grid, status, cheated)
 │   ├── debugStore.ts    # Zustand — mode diagnostic (Ctrl+D)
-│   └── settingsStore.ts # Zustand — paramètres (darkMode, offlineMode)
+│   └── settingsStore.ts # Zustand — paramètres (darkMode)
 ├── i18n/
 │   ├── types.ts         # Locale, TranslationKeys (contrat typé)
 │   ├── i18nStore.ts     # Zustand — langue + persistence localStorage
@@ -100,19 +85,16 @@ src/
 │   ├── game/            # Cell, ClueCell, ClueList, GameGrid, GameBoard,
 │   │                    # InputModeToggle, VictoryOverlay
 │   ├── solver/          # SolverPanel
-│   ├── importer/        # ImageUploader, CameraCapture, CornerSelector, GridMosaic,
-│   │                    # GridCorrector, ClueValidator, ImportPanel
-│   ├── recognition/     # RecognitionPanel (nouvel import), RecognitionSteps, GridTapSelector,
+│   ├── capture/         # ImageUploader, CameraCapture (source d'une image)
+│   ├── recognition/     # RecognitionPanel (import d'un picross), RecognitionSteps, GridTapSelector,
 │   │                    # GridPreview, GridIcon, ClueReview, RasterCanvas, Duration
 │   ├── photoToPuzzle/   # PhotoToPuzzlePanel, PixelPreview
 │   └── benchmark/       # FixtureBoard (grille en lecture seule pour la relecture)
 └── pages/
     ├── HomePage.tsx     # 4 actions : image, photo, photo→puzzle, génération
     ├── GamePage.tsx     # Import/photo→puzzle + jeu, breadcrumb retour
-    ├── OptionsPage.tsx  # Langue, dark mode, mode offline
-    ├── OcrBenchmarkPage.tsx   # Debug : banc OCR
-    ├── FixtureReviewPage.tsx  # Debug : relecture des fixtures
-    └── TemplatesPage.tsx      # Debug : banque de templates
+    ├── OptionsPage.tsx  # Langue, dark mode
+    └── FixtureReviewPage.tsx  # Debug : relecture des fixtures
 tests/
 ├── unit/          # Vitest — logique pure + i18n
 ├── component/     # Vitest + Testing Library
@@ -128,11 +110,11 @@ tests/
 
 L'application utilise une **navigation par état** (pas de router), gérée dans `App.tsx` :
 - `page: 'home' | 'game' | 'options'`
-- `importMode: 'image' | 'camera' | 'photo' | undefined` pour distinguer import OCR, photo→puzzle, et génération.
+- `importMode: 'image' | 'camera' | 'photo' | undefined` pour distinguer import d'un picross, photo→puzzle, et génération.
 - Les callbacks `onImport`, `onGenerated`, `onBack`, `onOptions` relient les pages.
-- **Important** : quand on navigue vers le jeu en mode import, le store de jeu est reset (`status: 'idle'`) pour éviter que l'ImportPanel soit court-circuité par un puzzle précédent encore en mémoire.
+- **Important** : quand on navigue vers le jeu en mode import, le store de jeu est reset (`status: 'idle'`) pour éviter que le panneau d'import soit court-circuité par un puzzle précédent encore en mémoire.
 - GamePage utilise un état local `importDone` pour savoir quand passer du panel d'import au jeu.
-- GamePage route vers `RecognitionPanel` (modes `image`/`camera`, nouveau pipeline) ou `PhotoToPuzzlePanel` (mode `photo`). En mode diagnostic, un lien bascule vers l'ancien `ImportPanel` (Tesseract), gardé jusqu'à son retrait.
+- GamePage route vers `RecognitionPanel` (modes `image`/`camera`) ou `PhotoToPuzzlePanel` (mode `photo`).
 
 ---
 
@@ -144,10 +126,9 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - **Tailwind v4** : utiliser `@import 'tailwindcss'` dans le CSS, pas de fichier `tailwind.config.js`. Les classes utilitaires sont la norme — pas de CSS custom sauf dans `index.css` et `theme.css`.
 - **Node 26** (`.nvmrc`) : lancer `nvm use` avant toute commande npm. TypeScript reste en 6.0 tant que `typescript-eslint` ne supporte pas TypeScript 7.
 - **Tests e2e sur le port 5180** (`playwright.config.ts`, `--strictPort`) avec la locale `fr-FR` : évite de réutiliser un autre serveur Vite ouvert sur 5173, et les tests ciblent les libellés français.
-- **Tesseract.js est lourd** (~15 MB avec les données de langue) : il doit rester en **import dynamique / lazy-load**, jamais importé statiquement.
 - **TypeScript strict** : `noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly` sont activés. Ne pas désactiver ces options.
 - **Pas de dépendances inutiles** : préférer les solutions custom légères quand la complexité est faible (ex : i18n custom plutôt que i18next pour ~80 clés).
-- **Modules de traitement d'image** : la logique d'image est dans `src/lib/image/` (pas un seul fichier monolithique). Chaque module < 300 lignes. Les imports pointent vers `@/lib/image` (le barrel `index.ts`).
+- **Reconnaissance** : la logique est dans `src/lib/recognition/`, un module par responsabilité, chacun < 300 lignes.
 
 ---
 
@@ -155,13 +136,13 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Structure
 - `src/lib/` contient uniquement de la **logique pure** (fonctions, types, algorithmes) — zéro import React.
-- `src/lib/image/` contient le traitement d'image découpé en modules (profils, canvas, détection, extraction, OCR).
+- `src/lib/recognition/` contient la reconnaissance d'un picross dans une image, `src/lib/corpus/` les images de référence qui la mesurent.
 - `src/store/` contient uniquement les stores Zustand.
 - `src/hooks/` contient uniquement des hooks React.
 - `src/i18n/` contient tout le système de traduction (types, store, hook, fichiers de traduction).
-- `src/components/` est organisé par domaine fonctionnel (`game/`, `ui/`, `importer/`, `photoToPuzzle/`…), pas par type technique.
-- Chaque composant est dans son propre fichier. Pas de fichier `index.ts` barrel sauf pour les modules multi-fichiers (`image/`, `translations/`).
-- **Surveiller la taille des fichiers** : au-delà de ~300 lignes, envisager un découpage. Fichiers critiques à surveiller : `ImportPanel.tsx` (~285 lignes), `HomePage.tsx` (~210 lignes).
+- `src/components/` est organisé par domaine fonctionnel (`game/`, `ui/`, `recognition/`, `photoToPuzzle/`…), pas par type technique.
+- Chaque composant est dans son propre fichier. Pas de fichier `index.ts` barrel sauf pour les modules multi-fichiers (`corpus/`, `translations/`).
+- **Surveiller la taille des fichiers** : au-delà de ~300 lignes, envisager un découpage. Fichiers critiques à surveiller : `clueNumbers.ts` (~285 lignes), `clueGlyphs.ts` (~275 lignes), `HomePage.tsx` (~210 lignes).
 
 ### Composants
 - Composants simples, unitaires, avec une seule responsabilité.
@@ -221,7 +202,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### État global
 - L'état de jeu passe **exclusivement** par `useGameStore` (Zustand).
-- Les paramètres utilisateur (darkMode, offlineMode) passent par `useSettingsStore` (persisté en localStorage).
+- Les paramètres utilisateur (darkMode) passent par `useSettingsStore` (persisté en localStorage).
 - La langue passe par `useI18nStore` (persisté en localStorage).
 - Les composants n'utilisent pas `useState` pour l'état de jeu — uniquement pour l'état local UI.
 - Les actions du store (`fillCell`, `markCell`, `clearCell`, `reset`…) sont exposées via le hook `useGame`.
@@ -243,75 +224,19 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Mode diagnostic
 - Activé / désactivé par **Ctrl+D**.
-- Chips `ocr-bench`, `fixtures` et `templates` en position `fixed` top-right dans `App.tsx` (composant `DebugChip`).
+- Chip `fixtures` en position `fixed` top-right dans `App.tsx` (composant `DebugChip`).
 - Les pages de debug ne passent pas par l'i18n (texte en français en dur).
-- En mode debug, les fonctions de traitement d'image logguent dans la console du navigateur :
-  - `[bounds]` : détection des bornes de la grille (stratégie dark, edge scan, positions, consensus).
-  - `[grid]` : extraction des cases (isColor, stratégies de détection, dimensions, analyse de bandes).
-  - `[expand]` : expansion des coins (luminosité de référence, positions trouvées).
-
-### Import image / OCR (ancien pipeline)
-Ce qui suit décrit l'ancien import (`ImportPanel`, `src/lib/image/`), joignable seulement en mode diagnostic depuis l'arrivée du nouveau pipeline (plus bas). À retirer avec Tesseract une fois le nouveau mesuré sur téléphone.
-
-#### Modules de traitement d'image (`src/lib/image/`)
-- **`profiles.ts`** : analyse de luminosité (grayscale, darkness, edge, saturation, lightness profiles) + détection N&B/couleur.
-- **`canvas.ts`** : manipulation canvas (crop, upscale, Otsu, normalisation, padding, suppression traits).
-- **`gridDetection.ts`** : toutes les stratégies de détection de grille :
-  - Dark (lignes sombres) — fiable pour N&B.
-  - Extended (saturation, edge, light) — fallback pour couleur.
-  - Bandes (`detectGridByBands`) — analyse pixel-par-pixel des alternances trait/case, la méthode la plus fiable pour les grilles couleur.
-  - Hue scan (`detectGridByHueScan`) — scan par séparateurs de luminosité.
-- **`gridBounds.ts`** : détection automatique des bornes de la grille sur l'image complète.
-- **`cellExtraction.ts`** : découpe des cases (intérieures + indices) en data URLs.
-- **`ocr.ts`** : reconnaissance Tesseract avec timeout (10s) et recréation du worker si bloqué.
-
-#### Distinction N&B / Couleur
-- `isColorImage()` mesure la saturation sur la zone croppée. Seuil 0.15, pixels très sombres/clairs ignorés.
-- **N&B** : `detectGridStructure` (dark uniquement) avec retry/élargissement +5/10/15px.
-- **Couleur** : cascade `detectGridByBands` → `detectGridByHueScan` → `detectGridStructureExtended` → fallback dark.
-- **Règle critique** : ne jamais utiliser edge/light/bandes sur des images N&B — faux positifs sur les rangées de cases remplies.
-
-#### Détection par analyse de bandes (grilles couleur)
-- `scanBands()` parcourt une ligne pixel par pixel et produit une séquence de bandes (largeur + luminosité) : ex: `4 28 4 28 4 28...` = traits 4px + cases 28px.
-- `detectGridByBands()` scanne 3 lignes parallèles par axe, identifie les bandes "case" (larges) vs "trait" (fins), et retourne les positions exactes.
-- `extractGridCells` utilise ces positions pour un découpage pixel-perfect — chaque case est découpée entre ses deux lignes de grille réelles, pas par division uniforme.
-- **En mode debug** : `debugBandAnalysis` affiche la séquence de largeurs de bandes en console.
-
-#### Détection automatique des bornes (`detectGridBounds`)
-- Stratégie 1 : `detectGridStructureDark` (lignes sombres, fiable pour N&B).
-- Stratégie 2 : `detectGridBoundsByEdgeScan` — scanne depuis les 4 bords de l'image vers l'intérieur sur 10 lignes parallèles. Groupe les positions de premier contraste par proximité (±10px). Pour `left`/`top` (direction indices), prend le groupe **le plus éloigné du bord** avec ≥2 membres (la grille est plus loin que le texte). Pour `right`/`bottom`, prend le groupe le plus éloigné du bord opposé.
-- **Problème connu** : le bord gauche et le haut sont souvent mal détectés car les indices (chiffres) créent des contrastes avant la grille. Le cadrage automatique est approximatif — l'utilisateur peut ajuster manuellement.
-
-#### Expansion des coins (`expandCornersToGridEdges`)
-- Depuis deux points cliqués à l'intérieur de cases, cherche les bords de la grille.
-- `findFirstEdge` (haut, gauche — direction indices) : s'arrête au premier trait fin (≤5px). Les chiffres collés aux traits font >5px → pas de dépassement.
-- `findLastEdge` (bas, droite — bord extérieur) : traverse tous les traits fins (≤15px) → s'arrête au dernier.
-- Luminosité de référence = moyenne 5×5 autour du point cliqué.
-- **Problème connu** : si la luminosité des cases est trop proche de celle de la zone d'indices (toutes quasi blanches), l'expansion peut déborder. Le cadrage par bandes corrige ensuite.
-
-#### OCR
-- Tesseract.js importé dynamiquement (`await import('tesseract.js')`).
-- **Timeout 10s par case** : si Tesseract bloque, le worker est **terminé et recréé** (pas juste un `Promise.race` — le worker bloqué empêcherait les appels suivants).
-- Pipeline par case : normalisation → suppression traits → rognage contenu → upscale → OCR.
-- `repairClueString` : sépare les chiffres collés (ex: "11" → "1 1" si max=5).
-
-#### Validation post-OCR
-- En mode debug : `ClueValidator` (case par case) → si non solvable → `GridCorrector`.
-- En mode normal : si solvable → jeu direct, sinon → `GridCorrector`.
-- `handleValidationComplete` vérifie la solvabilité avant de charger le puzzle. Si `solve()` retourne null → redirige vers `GridCorrector`.
+- Dans l'import d'un picross, la lecture des indices est toujours montrée, même sûre.
 
 ### Photo vers puzzle
-- Flux séparé de l'import OCR, avec `PhotoToPuzzlePanel` et `photoToPuzzle.ts`.
+- Flux séparé de l'import d'un picross, avec `PhotoToPuzzlePanel` et `photoToPuzzle.ts`.
 - Pipeline : choix source (image/caméra) → choix taille (5-20) → crop carré → resize NxN → Otsu → preview → unicité (Web Worker) → jeu.
 - `processPhotoToPuzzle()` lance un worker qui ajuste les pixels pour l'unicité (50 tentatives max).
 - `PixelPreview` : prévisualisation de la grille en noir/blanc.
 
 ### Mode hors-ligne
 - PWA (`vite-plugin-pwa`) : assets pré-cachés par le Service Worker.
-- Le jeu fonctionne offline nativement.
-- L'import OCR nécessite un préchargement (~15 MB) → option "Mode hors-ligne" dans Options.
-- `preloadOCR()` : crée un worker Tesseract (provoque le téléchargement), puis le ferme. Cache en IndexedDB.
-- Au démarrage : si `offlineMode` activé et cache vide, précharge silencieusement.
+- Tout fonctionne hors ligne, import compris : la reconnaissance et les poids de son réseau sont dans le bundle.
 
 ### Détection de victoire
 - `checkWin` compare case par case contre `puzzle.solution`.
@@ -319,8 +244,8 @@ Ce qui suit décrit l'ancien import (`ImportPanel`, `src/lib/image/`), joignable
 - Vérifiée à chaque `fillCell` et `applyGrid`.
 - Animation : confettis + "Bravo !" ou "Tricheur !".
 
-### Nouveau pipeline de reconnaissance (`src/lib/recognition/`)
-Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. Les quatre existent et sont branchées dans l'interface (`RecognitionPanel`) ; l'ancien pipeline reste joignable en mode diagnostic jusqu'à la mesure sur téléphone. Le corpus mêle captures d'écran et photos d'écran (`photo-*`, avec `gridHint` : les deux cases qu'un utilisateur toucherait).
+### Reconnaissance d'un picross (`src/lib/recognition/`)
+Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes, enchaînées par l'interface (`RecognitionPanel`). Elle a remplacé un import par Tesseract et heuristiques empilées, qui demandait un cas particulier par jeu. Le corpus mêle captures d'écran et photos d'écran (`photo-*`, avec `gridHint` : les deux cases qu'un utilisateur toucherait).
 - **Sans DOM** : tout travaille sur un `Raster` (RGBA, compatible `ImageData`), jamais sur un canvas ou une image HTML. Le même code tourne dans le navigateur, un Web Worker et Node (banc).
 - **Les étapes amont produisent des hypothèses, pas une seule lecture** : pour chaque ligne et colonne, plusieurs indices possibles avec leur log-probabilité (`ClueHypotheses`), y compris les découpages ambigus ("22" ou "2 2").
 - **`decodeClues`** choisit la combinaison la plus probable dont les indices tiennent dans les lignes, dont les totaux lignes et colonnes sont égaux, et dont le puzzle a une solution unique. Les combinaisons sont parcourues par coût croissant ; le contrôle des totaux, gratuit, filtre avant le solveur.
@@ -334,11 +259,11 @@ Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image
 - **Budget de l'étape D** : 2 s de recherche au plus (le solveur est lent sur les grandes grilles, plus encore sur téléphone). Une recherche interrompue ne rend jamais `verified`.
 - **Banc** (`make bench`) : un tableau par étape sur tout le corpus, plus la chaîne complète (A, B, C avec le modèle livré, D), et pour finir un bilan par forme de grille (régulière ou penchée). Le tableau de l'étape C est optimiste (le modèle a appris sur ces images) : la mesure honnête est celle de `make train-digits`. L'étape D y est mesurée sur un OCR simulé (`tests/helpers/simulateOcr.ts`) ; il échoue si une lecture fausse est validée comme sûre. `BENCH_OVERLAY_DIR=<dossier> make bench` dessine en plus la grille détectée sur chaque image (à regarder : un compte de cases juste ne garantit pas des traits bien placés).
 
-### Corpus OCR : ajouter un picross au banc
+### Corpus : ajouter un picross au banc
 Chaque image du corpus a sa **solution transcrite à la main** (vérité terrain), qui doit être sûre avant de mesurer quoi que ce soit.
 1. Copier l'image dans `public/test-fixtures/<id>.<ext>` (ce dossier est déployé avec l'application).
-2. Créer `src/lib/image/benchmarks/fixtures/<nom>.ts` (type `OcrFixture`) : `rowClues` de haut en bas, `colClues` de gauche à droite, chaque indice dans l'ordre de lecture. Une ligne vide s'écrit `[0]`. `grid` : `'regular'` pour une capture d'écran (traits droits, pas constant), `'tilted'` pour une photo d'écran (grille penchée, perspective, flou, moiré) ; le banc donne ses taux de réussite selon ce critère. `clueLayout: 'bottom-right'` si les indices sont à droite et en bas. `defaultCorners` seulement si l'on veut la passer au banc OCR actuel (`BENCH_FIXTURES`).
-3. L'ajouter à `OCR_FIXTURES` dans `benchmarks/index.ts`.
+2. Créer `src/lib/corpus/fixtures/<nom>.ts` (type `OcrFixture`) : `rowClues` de haut en bas, `colClues` de gauche à droite, chaque indice dans l'ordre de lecture. Une ligne vide s'écrit `[0]`. `grid` : `'regular'` pour une capture d'écran (traits droits, pas constant), `'tilted'` pour une photo d'écran (grille penchée, perspective, flou, moiré) ; le banc donne ses taux de réussite selon ce critère. `clueLayout: 'bottom-right'` si les indices sont à droite et en bas.
+3. L'ajouter à `OCR_FIXTURES` dans `src/lib/corpus/index.ts`.
 4. Vérifier : `tests/unit/fixtures.test.ts` contrôle chaque fixture (totaux lignes = colonnes, indices qui tiennent dans la grille, solution unique). Une faute de lecture casse presque toujours l'un des trois.
 5. Relire visuellement : mode debug (Ctrl+D) → chip `fixtures`, qui affiche l'image, la grille reconstruite dans la même disposition et la grille résolue (le dessin obtenu doit avoir un sens).
 

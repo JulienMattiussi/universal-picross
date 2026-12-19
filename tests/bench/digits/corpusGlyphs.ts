@@ -1,4 +1,4 @@
-import { OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
+import { OCR_FIXTURES, type OcrFixture } from '@/lib/corpus'
 import { segmentClues } from '@/lib/recognition/clueNumbers'
 import { detectGrid } from '@/lib/recognition/detectGrid'
 import { glyphFeatures } from '@/lib/recognition/glyphFeatures'

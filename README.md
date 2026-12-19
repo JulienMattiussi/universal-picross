@@ -11,13 +11,12 @@ Works on desktop and mobile. Installable as a PWA. Supports offline mode.
 ## Features
 
 - **Generate** random puzzles (5x5 to 20x20, 3 difficulty levels)
-- **Import** puzzles from an image file or camera photo (OCR-based recognition)
+- **Import** puzzles from an image file or camera photo (grid detection and a small built-in digit recognizer, no server, works offline)
 - **Play** with fill, mark, and erase modes (mouse, touch, drag support)
 - **Auto-solve** any puzzle with the built-in constraint propagation + backtracking solver
 - **Visual clue hints** — completed clues turn grey, impossible ones turn red
 - **Victory animation** with confetti (or a friendly "Cheater!" if you used the solver)
 - **5 languages** — French, English, German, Italian, Spanish
-- **Offline mode** — optional OCR data preloading for fully offline image import
 - **PWA** — installable on mobile and desktop, works without internet
 
 ## Tech Stack
@@ -28,7 +27,6 @@ Works on desktop and mobile. Installable as a PWA. Supports offline mode.
 | Vite 8 | Build / dev server |
 | Tailwind CSS v4 | Styling |
 | Zustand | State management |
-| Tesseract.js | OCR (lazy-loaded, ~15 MB) |
 | vite-plugin-pwa | Service Worker + manifest |
 | Vitest + Testing Library | Unit & component tests |
 | Playwright | End-to-end tests |

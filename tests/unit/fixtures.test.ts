@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { OCR_FIXTURES } from '@/lib/image/benchmarks'
-import { checkFixture } from '@/lib/image/benchmarks/checkFixture'
-import type { OcrFixture } from '@/lib/image/benchmarks'
+import { OCR_FIXTURES } from '@/lib/corpus'
+import { checkFixture } from '@/lib/corpus/checkFixture'
+import type { OcrFixture } from '@/lib/corpus'
 
 const base: OcrFixture = {
   id: 'test',

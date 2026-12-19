@@ -1,5 +1,5 @@
 import type { SolutionGrid } from '@/lib/types'
-import type { OcrFixture } from '@/lib/image/benchmarks'
+import type { OcrFixture } from '@/lib/corpus'
 
 interface FixtureBoardProps {
   fixture: OcrFixture

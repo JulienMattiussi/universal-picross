@@ -41,16 +41,6 @@ export const es: TranslationKeys = {
   import: {
     phaseUploadImage: 'Cargar una imagen',
     phaseUploadCamera: 'Tomar una foto',
-    phaseSelecting: 'Selección de la cuadrícula',
-    phaseMosaic: 'Verificación del corte',
-    phaseRecognizing: 'Reconocimiento de cifras',
-    phaseValidating: 'Validación de pistas',
-    phaseCorrecting: 'Corrección de pistas',
-    recognizingProgress: 'Reconociendo cifras…',
-    extracting: 'Cortando la cuadrícula en celdas…',
-    errorGridDetect:
-      'No se pudieron detectar las líneas de la cuadrícula. Intente seleccionar el área con más precisión.',
-    errorCutting: 'Error al cortar.',
   },
   recognition: {
     phaseIntro: 'Inicio del reconocimiento del picross',
@@ -84,17 +74,6 @@ export const es: TranslationKeys = {
     errorFailed: 'El reconocimiento ha fallado.',
     duration: 'en {s} s',
   },
-  corner: {
-    instruction1: 'Haz clic en la primera esquina de la cuadrícula (ej. arriba a la izquierda).',
-    instruction1cell: 'Haz clic dentro de una celda arriba a la izquierda de la cuadrícula.',
-    instruction2: 'Haz clic en la esquina opuesta (ej. abajo a la derecha).',
-    instruction2cell: 'Haz clic dentro de una celda abajo a la derecha de la cuadrícula.',
-    instructionAuto: 'Cuadrícula detectada automáticamente. Ajusta si es necesario y confirma.',
-    instructionManual: 'Arrastra los puntos para ajustar, luego confirma.',
-    validateSelection: 'Confirmar selección',
-    detectedBW: 'Cuadrícula detectada automáticamente. (B&N)',
-    detectedColor: 'Cuadrícula detectada automáticamente. (Color)',
-  },
   uploader: {
     dropOrClick: 'Arrastra una imagen aquí o',
     clickToChoose: 'haz clic para elegir',
@@ -105,33 +84,6 @@ export const es: TranslationKeys = {
     capture: 'Capturar',
     photoTaken: 'Foto tomada',
     takePhotoButton: 'Tomar una foto',
-  },
-  mosaic: {
-    detected:
-      'Cuadrícula detectada: {rows} × {cols}. Verifica que cada celda esté correctamente cortada.',
-    legend:
-      'Celdas naranjas = pistas (fuera de la cuadrícula). Celdas grises = interior de la cuadrícula.',
-    continueOCR: 'Continuar → Reconocimiento de cifras',
-    recrop: 'Recortar',
-  },
-  corrector: {
-    noSolution:
-      'No se encontró solución con las pistas reconocidas. Corrige los valores incorrectos y confirma.',
-    columns: 'Columnas',
-    rows: 'Filas',
-    stillNoSolution: 'La cuadrícula aún no tiene solución. Revisa las pistas de nuevo.',
-    backButton: '← Volver',
-    validateAndPlay: 'Confirmar y jugar',
-  },
-  validator: {
-    noSolutionWarning:
-      'No se encontró solución con estas pistas — el reconocimiento probablemente se equivocó en una o más cifras. Verifica y corrige.',
-    column: 'Columna {n}',
-    row: 'Fila {n}',
-    xOfY: '{current} de {total}',
-    previous: '← Anterior',
-    finish: 'Terminar ✓',
-    validateNext: 'Confirmar →',
   },
   photoToPuzzle: {
     title: 'Foto a puzzle',
@@ -150,10 +102,6 @@ export const es: TranslationKeys = {
     title: 'Opciones',
     language: 'Idioma',
     darkMode: 'Modo oscuro',
-    offlineMode: 'Modo sin conexión',
-    offlineDesc: 'Precarga los datos OCR (~15 MB) para importar imágenes sin conexión a internet.',
-    offlineDownloading: 'Descargando…',
-    offlineReady: 'Datos OCR en caché',
   },
   languages: {
     fr: 'Français',

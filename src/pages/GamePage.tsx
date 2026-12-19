@@ -4,7 +4,6 @@ import GameBoard from '@/components/game/GameBoard'
 import type { InputMode } from '@/components/game/GameGrid'
 import InputModeToggle from '@/components/game/InputModeToggle'
 import VictoryOverlay from '@/components/game/VictoryOverlay'
-import ImportPanel from '@/components/importer/ImportPanel'
 import PhotoToPuzzlePanel from '@/components/photoToPuzzle/PhotoToPuzzlePanel'
 import RecognitionPanel from '@/components/recognition/RecognitionPanel'
 import SolverPanel from '@/components/solver/SolverPanel'
@@ -12,10 +11,9 @@ import Button from '@/components/ui/Button'
 import { useGame } from '@/hooks/useGame'
 import { useTimer } from '@/hooks/useTimer'
 import { useTranslation } from '@/i18n/useTranslation'
-import { useDebugStore } from '@/store/debugStore'
 
 interface GamePageProps {
-  /** Mode d'entrée : 'image'/'camera' pour OCR, 'photo' pour photo-to-puzzle, undefined pour génération */
+  /** Mode d'entrée : 'image'/'camera' pour la reconnaissance d'un picross, 'photo' pour photo-to-puzzle, undefined pour génération */
   importMode?: 'image' | 'camera' | 'photo'
   onBack: () => void
 }
@@ -28,9 +26,6 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
   const [inputMode, setInputMode] = useState<InputMode>('fill')
   const [importDone, setImportDone] = useState(!importMode)
   const [screenWidth, setScreenWidth] = useState(window.innerWidth)
-  // Ancien import (Tesseract), gardé en mode diagnostic jusqu'à son retrait
-  const { debug } = useDebugStore()
-  const [legacyImport, setLegacyImport] = useState(false)
 
   useEffect(() => {
     const onResize = () => setScreenWidth(window.innerWidth)
@@ -50,7 +45,7 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
     return Math.max(12, Math.floor(available / totalCols))
   })()
 
-  // Quand le puzzle est chargé depuis l'import, masquer l'ImportPanel
+  // Quand le puzzle est chargé depuis l'import, masquer le panneau d'import
   // (ajustement pendant le rendu plutôt que dans un effet, cf. react.dev "you might not need an effect")
   if (importMode && !importDone && status === 'playing') {
     setImportDone(true)
@@ -80,18 +75,8 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
         <div className="w-full max-w-sm">
           {importMode === 'photo' ? (
             <PhotoToPuzzlePanel />
-          ) : legacyImport ? (
-            <ImportPanel mode={importMode!} />
           ) : (
             <RecognitionPanel mode={importMode!} />
-          )}
-          {debug && importMode !== 'photo' && (
-            <button
-              onClick={() => setLegacyImport(!legacyImport)}
-              className="mt-2 cursor-pointer text-xs text-txt-muted underline"
-            >
-              {legacyImport ? 'nouvel import' : 'ancien import (Tesseract)'}
-            </button>
           )}
         </div>
       )}

@@ -1,4 +1,4 @@
-import type { OcrFixture } from '@/lib/image/benchmarks'
+import type { OcrFixture } from '@/lib/corpus'
 import type { ClueHypotheses, LineHypothesis, LineRef } from '@/lib/recognition/types'
 
 /** Générateur pseudo-aléatoire déterministe (mulberry32) : mêmes erreurs à chaque exécution. */

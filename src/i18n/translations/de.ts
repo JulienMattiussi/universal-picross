@@ -41,16 +41,6 @@ export const de: TranslationKeys = {
   import: {
     phaseUploadImage: 'Bild laden',
     phaseUploadCamera: 'Foto aufnehmen',
-    phaseSelecting: 'Rasterauswahl',
-    phaseMosaic: 'Schnittprüfung',
-    phaseRecognizing: 'Ziffernerkennung',
-    phaseValidating: 'Hinweisvalidierung',
-    phaseCorrecting: 'Hinweiskorrektur',
-    recognizingProgress: 'Ziffern werden erkannt…',
-    extracting: 'Raster wird in Zellen geschnitten…',
-    errorGridDetect:
-      'Rasterlinien konnten nicht erkannt werden. Versuchen Sie den Bereich genauer auszuwählen.',
-    errorCutting: 'Fehler beim Schneiden.',
   },
   recognition: {
     phaseIntro: 'Erkennung des Picross beginnt',
@@ -84,17 +74,6 @@ export const de: TranslationKeys = {
     errorFailed: 'Die Erkennung ist fehlgeschlagen.',
     duration: 'in {s} s',
   },
-  corner: {
-    instruction1: 'Klicken Sie auf die erste Ecke des Rasters (z.B. oben links).',
-    instruction1cell: 'Klicken Sie in eine Zelle oben links im Raster.',
-    instruction2: 'Klicken Sie auf die gegenüberliegende Ecke (z.B. unten rechts).',
-    instruction2cell: 'Klicken Sie in eine Zelle unten rechts im Raster.',
-    instructionAuto: 'Raster automatisch erkannt. Passen Sie es bei Bedarf an und bestätigen Sie.',
-    instructionManual: 'Ziehen Sie die Punkte zum Anpassen, dann bestätigen.',
-    validateSelection: 'Auswahl bestätigen',
-    detectedBW: 'Raster automatisch erkannt. (S&W)',
-    detectedColor: 'Raster automatisch erkannt. (Farbe)',
-  },
   uploader: {
     dropOrClick: 'Bild hierher ziehen oder',
     clickToChoose: 'klicken zum Auswählen',
@@ -105,33 +84,6 @@ export const de: TranslationKeys = {
     capture: 'Aufnehmen',
     photoTaken: 'Foto aufgenommen',
     takePhotoButton: 'Foto aufnehmen',
-  },
-  mosaic: {
-    detected:
-      'Raster erkannt: {rows} × {cols}. Überprüfen Sie, ob jede Zelle korrekt geschnitten ist.',
-    legend: 'Orange Zellen = Hinweise (außerhalb). Graue Zellen = Spielraster.',
-    continueOCR: 'Weiter → Ziffernerkennung',
-    recrop: 'Neu zuschneiden',
-  },
-  corrector: {
-    noSolution:
-      'Keine Lösung mit den erkannten Hinweisen gefunden. Korrigieren Sie die falschen Werte und bestätigen Sie.',
-    columns: 'Spalten',
-    rows: 'Zeilen',
-    stillNoSolution:
-      'Das Raster hat immer noch keine Lösung. Bitte überprüfen Sie die Hinweise erneut.',
-    backButton: '← Zurück',
-    validateAndPlay: 'Bestätigen und spielen',
-  },
-  validator: {
-    noSolutionWarning:
-      'Keine Lösung mit diesen Hinweisen gefunden — die Erkennung hat sich wahrscheinlich bei einer oder mehreren Ziffern geirrt. Überprüfen und korrigieren Sie.',
-    column: 'Spalte {n}',
-    row: 'Zeile {n}',
-    xOfY: '{current} von {total}',
-    previous: '← Zurück',
-    finish: 'Fertig ✓',
-    validateNext: 'Bestätigen →',
   },
   photoToPuzzle: {
     title: 'Foto zu Puzzle',
@@ -150,11 +102,6 @@ export const de: TranslationKeys = {
     title: 'Optionen',
     language: 'Sprache',
     darkMode: 'Dunkelmodus',
-    offlineMode: 'Offline-Modus',
-    offlineDesc:
-      'Lädt OCR-Daten (~15 MB) vor, um Bilder ohne Internetverbindung importieren zu können.',
-    offlineDownloading: 'Download läuft…',
-    offlineReady: 'OCR-Daten im Cache',
   },
   languages: {
     fr: 'Français',

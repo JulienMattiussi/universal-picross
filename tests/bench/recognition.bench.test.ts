@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { GRID_SHAPE_LABELS, OCR_FIXTURES, type OcrFixture } from '@/lib/image/benchmarks'
+import { GRID_SHAPE_LABELS, OCR_FIXTURES, type OcrFixture } from '@/lib/corpus'
 import { segmentClues, type LineSegmentations } from '@/lib/recognition/clueNumbers'
 import { decodeClues } from '@/lib/recognition/decode'
 import { detectGrid } from '@/lib/recognition/detectGrid'

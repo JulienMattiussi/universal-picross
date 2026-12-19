@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import CameraCapture from '@/components/importer/CameraCapture'
-import ImageUploader from '@/components/importer/ImageUploader'
+import CameraCapture from '@/components/capture/CameraCapture'
+import ImageUploader from '@/components/capture/ImageUploader'
 import ClueReview from '@/components/recognition/ClueReview'
 import { TextWithGridIcon } from '@/components/recognition/GridIcon'
 import GridPreview from '@/components/recognition/GridPreview'

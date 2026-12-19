@@ -41,16 +41,6 @@ export const fr: TranslationKeys = {
   import: {
     phaseUploadImage: 'Charger une image',
     phaseUploadCamera: 'Prendre une photo',
-    phaseSelecting: 'Sélection de la grille',
-    phaseMosaic: 'Vérification du découpage',
-    phaseRecognizing: 'Reconnaissance des chiffres',
-    phaseValidating: 'Validation des indices',
-    phaseCorrecting: 'Correction des indices',
-    recognizingProgress: 'Reconnaissance des chiffres…',
-    extracting: 'Découpage de la grille en cases…',
-    errorGridDetect:
-      'Impossible de détecter les lignes de la grille. Essayez de sélectionner la zone plus précisément.',
-    errorCutting: 'Erreur lors du découpage.',
   },
   recognition: {
     phaseIntro: 'Début de la reconnaissance du picross',
@@ -84,17 +74,6 @@ export const fr: TranslationKeys = {
     errorFailed: 'La reconnaissance a échoué.',
     duration: 'en {s} s',
   },
-  corner: {
-    instruction1: 'Cliquez sur le premier coin de la grille (ex : coin haut-gauche).',
-    instruction1cell: 'Cliquez dans une case en haut à gauche de la grille.',
-    instruction2: 'Cliquez sur le coin opposé (ex : coin bas-droit).',
-    instruction2cell: 'Cliquez dans une case en bas à droite de la grille.',
-    instructionAuto: 'Grille détectée automatiquement. Ajustez si nécessaire, puis validez.',
-    instructionManual: 'Glissez les points pour ajuster, puis validez.',
-    validateSelection: 'Valider la sélection',
-    detectedBW: 'Grille détectée automatiquement. (N&B)',
-    detectedColor: 'Grille détectée automatiquement. (Couleur)',
-  },
   uploader: {
     dropOrClick: 'Glissez une image ici ou',
     clickToChoose: 'cliquez pour choisir',
@@ -105,32 +84,6 @@ export const fr: TranslationKeys = {
     capture: 'Capturer',
     photoTaken: 'Photo prise',
     takePhotoButton: 'Prendre une photo',
-  },
-  mosaic: {
-    detected:
-      'Grille détectée : {rows} × {cols}. Vérifiez que chaque case est correctement découpée.',
-    legend: 'Cases oranges = indices (hors grille). Cases grises = intérieur de la grille de jeu.',
-    continueOCR: 'Continuer → Reconnaissance des chiffres',
-    recrop: 'Recadrer',
-  },
-  corrector: {
-    noSolution:
-      'Aucune solution trouvée avec les indices reconnus. Corrigez les valeurs incorrectes puis validez.',
-    columns: 'Colonnes',
-    rows: 'Lignes',
-    stillNoSolution: "La grille n'a toujours pas de solution. Vérifiez encore les indices.",
-    backButton: '← Retour',
-    validateAndPlay: 'Valider et jouer',
-  },
-  validator: {
-    noSolutionWarning:
-      "Aucune solution trouvée avec ces indices — la reconnaissance s'est probablement trompée sur un ou plusieurs chiffres. Vérifiez et corrigez.",
-    column: 'Colonne {n}',
-    row: 'Ligne {n}',
-    xOfY: '{current} sur {total}',
-    previous: '← Précédent',
-    finish: 'Terminer ✓',
-    validateNext: 'Valider →',
   },
   photoToPuzzle: {
     title: 'Photo vers puzzle',
@@ -149,10 +102,6 @@ export const fr: TranslationKeys = {
     title: 'Options',
     language: 'Langue',
     darkMode: 'Mode sombre',
-    offlineMode: 'Mode hors-ligne',
-    offlineDesc: "Précharge l'OCR (~15 Mo) pour pouvoir importer des images sans connexion.",
-    offlineDownloading: 'Téléchargement en cours…',
-    offlineReady: 'Données OCR en cache',
   },
   languages: {
     fr: 'Français',

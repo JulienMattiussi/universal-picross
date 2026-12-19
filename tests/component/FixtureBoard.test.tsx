@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import FixtureBoard from '@/components/benchmark/FixtureBoard'
-import { checkFixture } from '@/lib/image/benchmarks/checkFixture'
-import type { OcrFixture } from '@/lib/image/benchmarks'
+import { checkFixture } from '@/lib/corpus/checkFixture'
+import type { OcrFixture } from '@/lib/corpus'
 
 const fixture: OcrFixture = {
   id: 'mini',

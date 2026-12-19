@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { freePicross2c } from '@/lib/image/benchmarks/fixtures/freePicross2c'
+import { freePicross2c } from '@/lib/corpus/fixtures/freePicross2c'
 import {
   formatClue,
   linesToReview,
