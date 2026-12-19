@@ -70,14 +70,21 @@ export default function ClueReview({
           const key = keyOf(l.line)
           return (
             <li key={key} className="flex items-start gap-3">
-              <RasterCanvas
-                raster={raster}
-                crop={l.box}
-                maxSide={160}
-                className="max-h-24 max-w-32 shrink-0 rounded border border-brd bg-surface"
-                label={label(l.line)}
-              />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {/* Agrandi (les indices font souvent quelques pixels) : une ligne à la largeur
+                  disponible, une colonne à hauteur fixe */}
+              <div className="flex min-w-0 flex-1 justify-center">
+                <RasterCanvas
+                  raster={raster}
+                  crop={l.box}
+                  maxSide={480}
+                  className={[
+                    'max-w-full rounded border border-brd bg-surface [image-rendering:pixelated]',
+                    l.line.axis === 'row' ? 'h-auto w-full' : 'h-40 w-auto',
+                  ].join(' ')}
+                  label={label(l.line)}
+                />
+              </div>
+              <div className="flex w-28 shrink-0 flex-col gap-1">
                 <label className="flex flex-col gap-1 text-xs text-txt-muted">
                   {label(l.line)}
                   <input
@@ -85,7 +92,7 @@ export default function ClueReview({
                     onChange={(e) => setValues({ ...values, [key]: e.target.value })}
                     inputMode="numeric"
                     className={[
-                      'rounded border bg-surface px-2 py-1 font-mono text-sm text-txt',
+                      'w-full rounded border bg-surface px-2 py-1 font-mono text-sm text-txt',
                       invalid.includes(key) ? 'border-status-error' : 'border-brd-strong',
                     ].join(' ')}
                   />

@@ -8,6 +8,8 @@ async function openImage(page: Page, imageUrl: string) {
   await page.goto('/')
   await page.getByRole('button', { name: /Ouvrir une image/ }).click()
   await page.locator('input[type="file"]').setInputFiles(fixturePath(imageUrl))
+  await expect(page.getByText('Début de la reconnaissance du picross')).toBeVisible()
+  await page.getByRole('button', { name: 'Commencer' }).click()
 }
 
 /** Après la lecture : une lecture sûre lance la partie, sinon on valide les propositions. */
@@ -29,12 +31,12 @@ test.describe('Import par la nouvelle reconnaissance', () => {
 
   test('photo : grille montrée en touchant deux cases', async ({ page }) => {
     await openImage(page, photoYellow10x10.imageUrl)
-    const reject = page.getByRole('button', { name: 'Non, je la montre' })
+    const reject = page.getByRole('button', { name: 'Non, positionner manuellement' })
     const tapHelp = page.getByText('Touchez la case en haut à gauche de la grille.')
     await expect(reject.or(tapHelp)).toBeVisible({ timeout: 30_000 })
     if (await reject.isVisible()) await reject.click()
 
-    const canvas = page.getByRole('img', { name: 'Montrer la grille' })
+    const canvas = page.getByRole('img', { name: 'Positionner la grille' })
     const box = (await canvas.boundingBox())!
     // Image de 640 × 480 : les points de l'indication, à l'échelle du dessin
     const { firstCell, lastCell } = photoYellow10x10.gridHint!

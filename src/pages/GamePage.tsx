@@ -1,3 +1,4 @@
+import BackButton from '@/components/ui/BackButton'
 import { useEffect, useRef, useState } from 'react'
 import GameBoard from '@/components/game/GameBoard'
 import type { InputMode } from '@/components/game/GameGrid'
@@ -71,12 +72,7 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
     <main className="flex flex-col items-center gap-6 py-6 px-4 min-h-svh">
       {/* Breadcrumb */}
       <div className="w-full max-w-2xl">
-        <button
-          onClick={onBack}
-          className="text-sm text-txt-muted hover:text-txt-secondary transition-colors cursor-pointer"
-        >
-          ← {t.common.back}
-        </button>
+        <BackButton onClick={onBack} label={t.common.back} />
       </div>
 
       {/* Flux import */}

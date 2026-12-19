@@ -1,3 +1,4 @@
+import BackButton from '@/components/ui/BackButton'
 import { useEffect, useState } from 'react'
 import { useI18nStore } from '@/i18n/i18nStore'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -39,12 +40,7 @@ export default function OptionsPage({ onBack }: OptionsPageProps) {
   return (
     <main className="flex flex-col items-center gap-8 py-8 px-4 min-h-svh">
       <div className="w-full max-w-sm">
-        <button
-          onClick={onBack}
-          className="text-sm text-txt-muted hover:text-txt-secondary transition-colors cursor-pointer"
-        >
-          ← {t.common.back}
-        </button>
+        <BackButton onClick={onBack} label={t.common.back} />
       </div>
 
       <header className="text-center">

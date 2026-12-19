@@ -5,6 +5,7 @@ export const LOCALES: Locale[] = ['fr', 'en', 'it', 'de', 'es']
 export interface TranslationKeys {
   common: {
     back: string
+    previous: string
     cancel: string
     restart: string
   }
@@ -59,6 +60,12 @@ export interface TranslationKeys {
   }
 
   recognition: {
+    phaseIntro: string
+    introText: string
+    introStart: string
+    stepImage: string
+    stepGrid: string
+    stepClues: string
     phaseLocating: string
     gridNotFound: string
     phaseTap: string

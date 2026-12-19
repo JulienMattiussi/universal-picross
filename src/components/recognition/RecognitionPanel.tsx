@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import CameraCapture from '@/components/importer/CameraCapture'
 import ImageUploader from '@/components/importer/ImageUploader'
 import ClueReview from '@/components/recognition/ClueReview'
+import { TextWithGridIcon } from '@/components/recognition/GridIcon'
 import GridPreview from '@/components/recognition/GridPreview'
 import GridTapSelector from '@/components/recognition/GridTapSelector'
+import RasterCanvas from '@/components/recognition/RasterCanvas'
+import RecognitionSteps from '@/components/recognition/RecognitionSteps'
+import BackButton from '@/components/ui/BackButton'
+import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import { useGame } from '@/hooks/useGame'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -17,15 +22,26 @@ import { RecognitionSession } from '@/lib/recognition/recognitionSession'
 import type { GridHint, Raster } from '@/lib/recognition/types'
 import { useDebugStore } from '@/store/debugStore'
 
-type Phase = 'upload' | 'locating' | 'tap' | 'confirm' | 'reading' | 'review'
+type Phase = 'upload' | 'intro' | 'locating' | 'tap' | 'confirm' | 'reading' | 'review'
+
+/** Étape numérotée de chaque phase : 1 image, 2 grille, 3 indices. */
+const STEP: Record<Phase, number> = {
+  upload: 1,
+  intro: 1,
+  locating: 2,
+  tap: 2,
+  confirm: 2,
+  reading: 3,
+  review: 3,
+}
 
 interface RecognitionPanelProps {
   mode: 'image' | 'camera'
 }
 
 /**
- * Import d'un picross depuis une image (nouveau pipeline, src/lib/recognition) : la grille est
- * trouvée seule ou montrée en deux touches, confirmée, puis ses indices sont lus. Une lecture
+ * Import d'un picross depuis une image (nouveau pipeline, src/lib/recognition) : un écran annonce
+ * la reconnaissance (la grille est déjà cherchée pendant ce temps), puis la grille est trouvée seule ou montrée en deux touches, confirmée, puis ses indices sont lus. Une lecture
  * sûre lance la partie ; sinon, les lignes douteuses sont à confirmer. Tout le calcul tourne dans
  * un worker.
  */
@@ -33,6 +49,7 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   const t = useTranslation()
   const { loadPuzzle, reset } = useGame()
   const session = useRef<RecognitionSession | null>(null)
+  const locating = useRef<Promise<LocatedGrid> | null>(null)
   const [phase, setPhase] = useState<Phase>('upload')
   const [source, setSource] = useState<Raster | null>(null)
   const [located, setLocated] = useState<LocatedGrid | null>(null)
@@ -65,8 +82,15 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
     const raster = { width: image.width, height: image.height, data: image.data }
     setSource(raster)
     setError(null)
+    setPhase('intro')
+    locating.current = session.current.locate({ raster })
+    // Évite une erreur « non gérée » si la recherche échoue avant que l'utilisateur ne continue
+    locating.current.catch(() => {})
+  }
+
+  const handleStart = () => {
     setPhase('locating')
-    session.current.locate({ raster }).then(showLocated, fail)
+    locating.current!.then(showLocated, fail)
   }
 
   const handleHint = (hint: GridHint) => {
@@ -119,32 +143,27 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   }
 
   const back: Partial<Record<Phase, () => void>> = {
+    intro: () => setPhase('upload'),
     tap: () => setPhase('upload'),
     confirm: () => setPhase('upload'),
     review: () => setPhase('confirm'),
   }
 
-  const titles: Record<Phase, string> = {
+  const titles: Record<Phase, ReactNode> = {
     upload: mode === 'image' ? t.import.phaseUploadImage : t.import.phaseUploadCamera,
+    intro: t.recognition.phaseIntro,
     locating: t.recognition.phaseLocating,
     tap: t.recognition.phaseTap,
-    confirm: t.recognition.phaseConfirmGrid,
+    confirm: <TextWithGridIcon text={t.recognition.phaseConfirmGrid} />,
     reading: t.recognition.phaseReading,
     review: t.recognition.phaseReview,
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-brd bg-surface-card p-4 shadow-sm">
+      <RecognitionSteps current={STEP[phase]} />
       <div className="flex items-center gap-2">
-        {back[phase] && (
-          <button
-            onClick={back[phase]}
-            className="cursor-pointer text-sm text-txt-muted transition-colors hover:text-txt-secondary"
-            aria-label={t.common.back}
-          >
-            ←
-          </button>
-        )}
+        {back[phase] && <BackButton onClick={back[phase]} label={t.common.previous} iconOnly />}
         <h3 className="font-semibold text-txt">{titles[phase]}</h3>
       </div>
 
@@ -156,6 +175,19 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
         ) : (
           <CameraCapture onCapture={handleImage} />
         ))}
+
+      {phase === 'intro' && source && (
+        <div className="flex flex-col gap-3">
+          <RasterCanvas
+            raster={source}
+            maxSide={600}
+            className="mx-auto max-h-56 max-w-full rounded-lg"
+            label={t.recognition.phaseIntro}
+          />
+          <p className="text-sm text-txt-secondary">{t.recognition.introText}</p>
+          <Button onClick={handleStart}>{t.recognition.introStart}</Button>
+        </div>
+      )}
 
       {(phase === 'locating' || phase === 'reading') && (
         <div className="flex justify-center py-4">

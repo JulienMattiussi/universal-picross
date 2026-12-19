@@ -17,6 +17,9 @@ interface GridPreviewProps {
 
 const LINE_COLOR = '#f97316'
 
+/** Le titre sans la place de son icône, comme étiquette de l'image. */
+const withoutIcon = (text: string) => text.replace(/\s*\{icon\}/, '')
+
 /** La grille trouvée, dessinée sur l'image, à faire confirmer avant de lire les indices. */
 export default function GridPreview({
   raster,
@@ -56,7 +59,7 @@ export default function GridPreview({
         raster={raster}
         overlay={overlay}
         className="w-full rounded-lg"
-        label={t.recognition.phaseConfirmGrid}
+        label={withoutIcon(t.recognition.phaseConfirmGrid)}
       />
       <p className="text-sm text-txt-secondary">
         {t.recognition.gridFound
@@ -64,10 +67,8 @@ export default function GridPreview({
           .replace('{rows}', String(lattice.rows))}{' '}
         <Duration ms={ms} />
       </p>
-      <div className="flex gap-2">
-        <Button onClick={onConfirm} className="flex-1">
-          {t.recognition.gridConfirm}
-        </Button>
+      <div className="flex flex-col gap-2">
+        <Button onClick={onConfirm}>{t.recognition.gridConfirm}</Button>
         <Button variant="secondary" onClick={onReject}>
           {t.recognition.gridReject}
         </Button>
