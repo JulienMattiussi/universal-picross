@@ -1,6 +1,6 @@
-import type { PhotoGrid } from './photoDrawing'
-import { runWorker } from './runWorker'
-import type { PicrossPuzzle } from './types'
+import type { PhotoGrid } from './drawing'
+import { runWorker } from '@/lib/runWorker'
+import type { PicrossPuzzle } from '@/lib/types'
 
 export interface PhotoPuzzle {
   /** Puzzle du dessin retouché, avec sa solution. */
@@ -15,7 +15,7 @@ export interface PhotoPuzzle {
  */
 export function processPhotoToPuzzle(photo: PhotoGrid, signal?: AbortSignal): Promise<PhotoPuzzle> {
   return runWorker(
-    () => new Worker(new URL('./photoToPuzzleWorker.ts', import.meta.url), { type: 'module' }),
+    () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
     photo,
     signal,
   )

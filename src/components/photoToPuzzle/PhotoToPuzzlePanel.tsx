@@ -12,8 +12,8 @@ import {
   drawPhoto,
   measureCells,
   type DrawSettings,
-} from '@/lib/photoDrawing'
-import { processPhotoToPuzzle, type PhotoPuzzle } from '@/lib/photoToPuzzle'
+} from '@/lib/photo/drawing'
+import { processPhotoToPuzzle, type PhotoPuzzle } from '@/lib/photo/toPuzzle'
 import { centerSquare, downscale } from '@/lib/recognition/resample'
 import type { Raster } from '@/lib/recognition/types'
 import { useLibraryPlay } from '@/hooks/useLibrary'

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import FixtureBoard from '@/components/benchmark/FixtureBoard'
+import FixtureBoard from '@/components/corpus/FixtureBoard'
 import { GRID_SHAPE_LABELS, OCR_FIXTURES, type OcrFixture } from '@/lib/corpus'
 import { checkFixture, type FixtureCheck } from '@/lib/corpus/checkFixture'
 

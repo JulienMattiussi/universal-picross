@@ -1,7 +1,7 @@
-import { computeClues } from './clues'
-import type { PhotoGrid } from './photoDrawing'
-import type { PhotoPuzzle } from './photoToPuzzle'
-import { adjustForUniqueness } from './uniqueness'
+import { computeClues } from '@/lib/clues'
+import type { PhotoGrid } from './drawing'
+import type { PhotoPuzzle } from './toPuzzle'
+import { adjustForUniqueness } from '@/lib/uniqueness'
 
 self.onmessage = (e: MessageEvent<PhotoGrid>) => {
   const photo = e.data

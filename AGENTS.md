@@ -67,9 +67,10 @@ src/
 │   │   ├── recognizePuzzle.ts  # Les étapes telles que l'interface les enchaîne, contrôle des indices
 │   │   ├── recognitionWorker.ts   # Worker : toute la reconnaissance hors du fil de l'interface
 │   │   └── recognitionSession.ts  # Client du worker (une session par image)
-│   ├── photoDrawing.ts         # Photo → dessin : luminosité des cases, réglages, nettoyage
-│   ├── photoToPuzzle.ts        # Client du worker de retouche
-│   ├── photoToPuzzleWorker.ts  # Worker : lance la retouche hors du fil de l'interface
+│   ├── photo/                  # Photo vers puzzle
+│   │   ├── drawing.ts          # Photo → dessin : luminosité des cases, réglages, nettoyage
+│   │   ├── toPuzzle.ts         # Client du worker de retouche
+│   │   └── worker.ts           # Worker : lance la retouche hors du fil de l'interface
 │   ├── library.ts              # Picrossothèque : entrée, résultats (statut, meilleur temps), durées
 │   └── thumbnail.ts            # Vignette JPEG d'une image (seul module de lib/ qui touche au DOM)
 ├── store/
@@ -98,7 +99,7 @@ src/
 │   ├── photoToPuzzle/   # PhotoToPuzzlePanel, DrawingControls, PixelPreview
 │   ├── library/         # LibraryCard
 │   ├── home/            # HomeAction (grand bouton de l'accueil)
-│   └── benchmark/       # FixtureBoard (grille en lecture seule pour la relecture)
+│   └── corpus/          # FixtureBoard (grille en lecture seule pour la relecture)
 └── pages/
     ├── HomePage.tsx     # Actions : image, photo, photo→puzzle, picrossothèque, génération
     ├── LibraryPage.tsx  # Picrossothèque
@@ -242,7 +243,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Dans l'import d'un picross, la lecture des indices est toujours montrée, même sûre.
 
 ### Photo vers puzzle
-- Flux séparé de l'import d'un picross, avec `PhotoToPuzzlePanel` et `photoDrawing.ts`. Sans DOM : travaille sur un `Raster`, comme la reconnaissance (l'image est d'abord réduite à 800 px de côté).
+- Flux séparé de l'import d'un picross, avec `PhotoToPuzzlePanel` et `src/lib/photo/`. Sans DOM : travaille sur un `Raster`, comme la reconnaissance (l'image est d'abord réduite à 800 px de côté).
 - Pipeline : choix source (image/caméra) → aperçu réglable → unicité (Web Worker) → dessin retouché montré s'il a changé → jeu.
 - **Aperçu réglable** (`DrawingControls`), recalculé à chaque réglage : taille (5-20), remplissage (seuil de luminosité ; le curseur va toujours de peu à beaucoup de cases remplies), inversion (remplir les zones claires), effacement des points isolés et des trous d'une case (`cleanDrawing`). Départ : seuil d'Otsu à mi-chemin des moyennes des deux classes, la classe majoritaire est le fond. On ne peut jouer qu'entre 10 % et 90 % de cases remplies.
 - `measureCells()` donne la luminosité moyenne de chaque case du carré centré ; `drawPhoto()` en tire le dessin et, pour chaque case, l'écart au seuil (`margin`) : une case proche du seuil peut changer sans que le dessin change visiblement.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import FixtureBoard from '@/components/benchmark/FixtureBoard'
+import FixtureBoard from '@/components/corpus/FixtureBoard'
 import { checkFixture } from '@/lib/corpus/checkFixture'
 import type { OcrFixture } from '@/lib/corpus'
 

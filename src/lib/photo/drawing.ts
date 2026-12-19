@@ -1,7 +1,7 @@
 import { toLuminance } from '@/lib/recognition/raster'
 import { centerSquare, resize } from '@/lib/recognition/resample'
 import type { Raster } from '@/lib/recognition/types'
-import type { SolutionGrid } from './types'
+import type { SolutionGrid } from '@/lib/types'
 
 /** Luminosité moyenne (0 à 1) de chaque case, ligne par ligne. */
 export type CellLuminance = number[][]

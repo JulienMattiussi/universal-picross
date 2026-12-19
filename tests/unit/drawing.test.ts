@@ -6,7 +6,7 @@ import {
   measureCells,
   otsuThreshold,
   type PhotoGrid,
-} from '@/lib/photoDrawing'
+} from '@/lib/photo/drawing'
 import type { Raster } from '@/lib/recognition/types'
 
 /** Image unie `background` avec un rectangle `ink` en [x0, x1[ × [y0, y1[. */

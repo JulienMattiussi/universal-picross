@@ -1,4 +1,4 @@
-import type { DrawSettings } from '@/lib/photoDrawing'
+import type { DrawSettings } from '@/lib/photo/drawing'
 import { useTranslation } from '@/i18n/useTranslation'
 
 interface DrawingControlsProps {

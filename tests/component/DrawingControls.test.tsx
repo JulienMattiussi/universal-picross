@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DrawingControls from '@/components/photoToPuzzle/DrawingControls'
 import PixelPreview from '@/components/photoToPuzzle/PixelPreview'
 import { useI18nStore } from '@/i18n/i18nStore'
-import type { DrawSettings } from '@/lib/photoDrawing'
+import type { DrawSettings } from '@/lib/photo/drawing'
 
 describe('DrawingControls', () => {
   beforeEach(() => useI18nStore.setState({ locale: 'fr' }))
