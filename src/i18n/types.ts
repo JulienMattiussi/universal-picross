@@ -58,6 +58,32 @@ export interface TranslationKeys {
     errorCutting: string
   }
 
+  recognition: {
+    phaseLocating: string
+    gridNotFound: string
+    phaseTap: string
+    tapFirst: string
+    tapSecond: string
+    tapRestart: string
+    phaseConfirmGrid: string
+    gridFound: string
+    gridConfirm: string
+    gridReject: string
+    phaseReading: string
+    phaseReview: string
+    reviewIntro: string
+    reviewFailed: string
+    rowLabel: string
+    colLabel: string
+    showAll: string
+    play: string
+    errorInvalid: string
+    errorNoSolution: string
+    errorSeveralSolutions: string
+    errorFailed: string
+    duration: string
+  }
+
   corner: {
     instruction1: string
     instruction1cell: string

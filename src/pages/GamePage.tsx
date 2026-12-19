@@ -5,11 +5,13 @@ import InputModeToggle from '@/components/game/InputModeToggle'
 import VictoryOverlay from '@/components/game/VictoryOverlay'
 import ImportPanel from '@/components/importer/ImportPanel'
 import PhotoToPuzzlePanel from '@/components/photoToPuzzle/PhotoToPuzzlePanel'
+import RecognitionPanel from '@/components/recognition/RecognitionPanel'
 import SolverPanel from '@/components/solver/SolverPanel'
 import Button from '@/components/ui/Button'
 import { useGame } from '@/hooks/useGame'
 import { useTimer } from '@/hooks/useTimer'
 import { useTranslation } from '@/i18n/useTranslation'
+import { useDebugStore } from '@/store/debugStore'
 
 interface GamePageProps {
   /** Mode d'entrée : 'image'/'camera' pour OCR, 'photo' pour photo-to-puzzle, undefined pour génération */
@@ -25,6 +27,9 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
   const [inputMode, setInputMode] = useState<InputMode>('fill')
   const [importDone, setImportDone] = useState(!importMode)
   const [screenWidth, setScreenWidth] = useState(window.innerWidth)
+  // Ancien import (Tesseract), gardé en mode diagnostic jusqu'à son retrait
+  const { debug } = useDebugStore()
+  const [legacyImport, setLegacyImport] = useState(false)
 
   useEffect(() => {
     const onResize = () => setScreenWidth(window.innerWidth)
@@ -77,7 +82,21 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
       {/* Flux import */}
       {showImport && (
         <div className="w-full max-w-sm">
-          {importMode === 'photo' ? <PhotoToPuzzlePanel /> : <ImportPanel mode={importMode!} />}
+          {importMode === 'photo' ? (
+            <PhotoToPuzzlePanel />
+          ) : legacyImport ? (
+            <ImportPanel mode={importMode!} />
+          ) : (
+            <RecognitionPanel mode={importMode!} />
+          )}
+          {debug && importMode !== 'photo' && (
+            <button
+              onClick={() => setLegacyImport(!legacyImport)}
+              className="mt-2 cursor-pointer text-xs text-txt-muted underline"
+            >
+              {legacyImport ? 'nouvel import' : 'ancien import (Tesseract)'}
+            </button>
+          )}
         </div>
       )}
 

@@ -75,7 +75,10 @@ src/
 │   │   ├── digitWeights.ts     # Étape C : poids livrés, générés par `make train-digits`
 │   │   ├── readClues.ts        # Étapes B et C : lectures possibles de chaque ligne
 │   │   ├── detectGrid.ts       # Étape A sans clic complète (redressement + détection)
-│   │   └── decode.ts           # Étape D : décodage des indices sous contraintes
+│   │   ├── decode.ts           # Étape D : décodage des indices sous contraintes
+│   │   ├── recognizePuzzle.ts  # Les étapes telles que l'interface les enchaîne, contrôle des indices
+│   │   ├── recognitionWorker.ts   # Worker : toute la reconnaissance hors du fil de l'interface
+│   │   └── recognitionSession.ts  # Client du worker (une session par image)
 │   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
 │   ├── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
 │   └── preloadOCR.ts           # Préchargement Tesseract offline
@@ -99,6 +102,8 @@ src/
 │   ├── solver/          # SolverPanel
 │   ├── importer/        # ImageUploader, CameraCapture, CornerSelector, GridMosaic,
 │   │                    # GridCorrector, ClueValidator, ImportPanel
+│   ├── recognition/     # RecognitionPanel (nouvel import), GridTapSelector, GridPreview,
+│   │                    # ClueReview, RasterCanvas, Duration
 │   ├── photoToPuzzle/   # PhotoToPuzzlePanel, PixelPreview
 │   └── benchmark/       # FixtureBoard (grille en lecture seule pour la relecture)
 └── pages/
@@ -127,7 +132,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Les callbacks `onImport`, `onGenerated`, `onBack`, `onOptions` relient les pages.
 - **Important** : quand on navigue vers le jeu en mode import, le store de jeu est reset (`status: 'idle'`) pour éviter que l'ImportPanel soit court-circuité par un puzzle précédent encore en mémoire.
 - GamePage utilise un état local `importDone` pour savoir quand passer du panel d'import au jeu.
-- GamePage route vers `ImportPanel` (modes `image`/`camera`) ou `PhotoToPuzzlePanel` (mode `photo`).
+- GamePage route vers `RecognitionPanel` (modes `image`/`camera`, nouveau pipeline) ou `PhotoToPuzzlePanel` (mode `photo`). En mode diagnostic, un lien bascule vers l'ancien `ImportPanel` (Tesseract), gardé jusqu'à son retrait.
 
 ---
 
@@ -245,7 +250,8 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
   - `[grid]` : extraction des cases (isColor, stratégies de détection, dimensions, analyse de bandes).
   - `[expand]` : expansion des coins (luminosité de référence, positions trouvées).
 
-### Import image / OCR
+### Import image / OCR (ancien pipeline)
+Ce qui suit décrit l'ancien import (`ImportPanel`, `src/lib/image/`), joignable seulement en mode diagnostic depuis l'arrivée du nouveau pipeline (plus bas). À retirer avec Tesseract une fois le nouveau mesuré sur téléphone.
 
 #### Modules de traitement d'image (`src/lib/image/`)
 - **`profiles.ts`** : analyse de luminosité (grayscale, darkness, edge, saturation, lightness profiles) + détection N&B/couleur.
@@ -314,7 +320,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Animation : confettis + "Bravo !" ou "Tricheur !".
 
 ### Nouveau pipeline de reconnaissance (`src/lib/recognition/`)
-Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. Les quatre existent ; reste l'intégration à l'interface. Le corpus mêle captures d'écran et photos d'écran (`photo-*`, avec `gridHint` : les deux cases qu'un utilisateur toucherait).
+Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image/`) qui reste en place tant que le nouveau ne fait pas mieux sur le corpus. Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes. Les quatre existent et sont branchées dans l'interface (`RecognitionPanel`) ; l'ancien pipeline reste joignable en mode diagnostic jusqu'à la mesure sur téléphone. Le corpus mêle captures d'écran et photos d'écran (`photo-*`, avec `gridHint` : les deux cases qu'un utilisateur toucherait).
 - **Sans DOM** : tout travaille sur un `Raster` (RGBA, compatible `ImageData`), jamais sur un canvas ou une image HTML. Le même code tourne dans le navigateur, un Web Worker et Node (banc).
 - **Les étapes amont produisent des hypothèses, pas une seule lecture** : pour chaque ligne et colonne, plusieurs indices possibles avec leur log-probabilité (`ClueHypotheses`), y compris les découpages ambigus ("22" ou "2 2").
 - **`decodeClues`** choisit la combinaison la plus probable dont les indices tiennent dans les lignes, dont les totaux lignes et colonnes sont égaux, et dont le puzzle a une solution unique. Les combinaisons sont parcourues par coût croissant ; le contrôle des totaux, gratuit, filtre avant le solveur.
@@ -324,6 +330,7 @@ Refonte en cours de l'import OCR, à côté de l'ancien pipeline (`src/lib/image
 - **Redressement** (`rectifyScreen`) : les traits de l'écran sont dans un même plan. Les traits verticaux convergent vers un point de fuite, les horizontaux vers un autre ; on les estime (Hough, puis ajustement robuste de la pente en fonction de la position, initialisé sur la meilleure paire de traits) et on les renvoie à l'infini. Une capture d'écran ressort inchangée (en dessous d'une pente de 0,004, rien n'est rééchantillonné).
 - **Étape B** (`segmentClues`, sur l'image redressée) : l'encre est ce qui est nettement plus sombre que son fond local (chapeau haut-de-forme noir après un léger flou contre le moiré : bandeaux, dégradés et surlignages ignorés), détectée à un seuil bas puis redessinée à la moitié du contraste propre de chaque tache (indices grisés gardés, chiffres collés par le flou séparés). Sont retirés les traits qui traversent toute une zone (cadre) et les prolongements de la grille. Les taches sont classées par rapport à la hauteur typique d'un chiffre (mesurée sur la tache la plus proche de la grille de chaque ligne) : chiffre, point ou barre séparateurs, morceau de chiffre recollé, objet étranger ; une tache de colonne haute de plusieurs chiffres est coupée. Depuis la grille, la lecture s'arrête à un objet étranger ou à un vide bien plus grand que l'écart habituel. Regroupement : deux chiffres d'un même nombre ont leurs centres à moins de 0,8 hauteur de chiffre, deux nombres à plus de 1,05 (l'écart entre bords ne sépare pas les polices pixel) ; une colonne se lit par rangées ; une tache nettement plus large que les chiffres de l'image peut être deux chiffres collés. Chaque ligne reçoit plusieurs découpages avec leur log-probabilité ; la valeur des nombres (étape C) et l'étape D tranchent. Limites : indices grisés presque invisibles perdus, restes de traits quand le redressement est imparfait, polices claires sur fond sombre non gérées.
 - **Étape C** (`clueHypotheses`) : chaque chiffre découpé est ramené à une image 16×16 (contraste de la tache rapporté au sien, proportions gardées, centré, plus sa largeur sur hauteur), lue par un réseau de neurones à une couche cachée écrit à la main (257 → 64 → 10, environ 17 000 poids sur 8 bits, 24 Ko, quelques microsecondes par chiffre). Le « □ » d'une ligne vide est lu comme 0. Les valeurs des nombres combinent les probabilités des chiffres et des découpages ; seuls restent les nombres possibles dans la ligne (pas de zéro en tête, pas plus que la longueur, un 0 seul). Entraînement hors ligne : `make train-digits` (`tests/bench/digits/`) apprend sur des chiffres synthétiques (polices du système, polices pixel dessinées à la main, épaissis, flous, bruités) et sur les chiffres du corpus étiquetés par l'étape B ; il mesure d'abord honnêtement (chaque jeu lu par un réseau entraîné sans lui), règle la température des probabilités sur ces lectures, puis réécrit `digitWeights.ts`. À relancer après un changement des étapes B ou C, ou un ajout au corpus.
+- **Interface** (`RecognitionPanel`, tout le calcul dans `recognitionWorker.ts`) : l'image chargée, la grille est cherchée seule ; trouvée, elle est dessinée sur l'image redressée pour confirmation ; introuvable ou refusée, l'utilisateur touche la case en haut à gauche puis celle en bas à droite. Puis lecture des indices : une lecture `verified` lance la partie directement (sauf en mode diagnostic, qui montre toujours la lecture) ; sinon `ClueReview` montre les lignes à confirmer (douteuses, ou qui changent dans une combinaison rivale ; toutes en cas d'échec), chacune avec l'extrait de l'image, la lecture retenue modifiable et les autres lectures possibles. Les indices corrigés ne lancent la partie que s'ils ont une solution, et une seule. Les durées de la détection et de la lecture sont affichées, pour mesurer sur téléphone.
 - **Budget de l'étape D** : 2 s de recherche au plus (le solveur est lent sur les grandes grilles, plus encore sur téléphone). Une recherche interrompue ne rend jamais `verified`.
 - **Banc** (`make bench`) : un tableau par étape sur tout le corpus, plus la chaîne complète (A, B, C avec le modèle livré, D), et pour finir un bilan par forme de grille (régulière ou penchée). Le tableau de l'étape C est optimiste (le modèle a appris sur ces images) : la mesure honnête est celle de `make train-digits`. L'étape D y est mesurée sur un OCR simulé (`tests/helpers/simulateOcr.ts`) ; il échoue si une lecture fausse est validée comme sûre. `BENCH_OVERLAY_DIR=<dossier> make bench` dessine en plus la grille détectée sur chaque image (à regarder : un compte de cases juste ne garantit pas des traits bien placés).
 

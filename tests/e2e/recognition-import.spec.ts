@@ -1,0 +1,51 @@
+import { test, expect, type Page } from '@playwright/test'
+import { picross05393 } from '../../src/lib/image/benchmarks/fixtures/picross05393'
+import { photoYellow10x10 } from '../../src/lib/image/benchmarks/fixtures/photoYellow10x10'
+
+const fixturePath = (imageUrl: string) => `public${imageUrl}`
+
+async function openImage(page: Page, imageUrl: string) {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ouvrir une image/ }).click()
+  await page.locator('input[type="file"]').setInputFiles(fixturePath(imageUrl))
+}
+
+/** Après la lecture : une lecture sûre lance la partie, sinon on valide les propositions. */
+async function playReading(page: Page) {
+  const grid = page.getByRole('grid')
+  const play = page.getByRole('button', { name: 'Jouer' })
+  await expect(grid.or(play)).toBeVisible({ timeout: 30_000 })
+  if (await play.isVisible()) await play.click()
+  await expect(grid).toBeVisible({ timeout: 30_000 })
+}
+
+test.describe('Import par la nouvelle reconnaissance', () => {
+  test('capture d’écran : grille trouvée seule, indices lus, partie lancée', async ({ page }) => {
+    await openImage(page, picross05393.imageUrl)
+    await expect(page.getByText('Grille de 5 × 5 cases')).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Oui, lire les indices' }).click()
+    await playReading(page)
+  })
+
+  test('photo : grille montrée en touchant deux cases', async ({ page }) => {
+    await openImage(page, photoYellow10x10.imageUrl)
+    const reject = page.getByRole('button', { name: 'Non, je la montre' })
+    const tapHelp = page.getByText('Touchez la case en haut à gauche de la grille.')
+    await expect(reject.or(tapHelp)).toBeVisible({ timeout: 30_000 })
+    if (await reject.isVisible()) await reject.click()
+
+    const canvas = page.getByRole('img', { name: 'Montrer la grille' })
+    const box = (await canvas.boundingBox())!
+    // Image de 640 × 480 : les points de l'indication, à l'échelle du dessin
+    const { firstCell, lastCell } = photoYellow10x10.gridHint!
+    const tap = (p: { x: number; y: number }) =>
+      canvas.click({ position: { x: (p.x / 640) * box.width, y: (p.y / 480) * box.height } })
+    await tap(firstCell)
+    await expect(page.getByText('Touchez maintenant la case en bas à droite.')).toBeVisible()
+    await tap(lastCell)
+
+    await expect(page.getByText('Grille de 10 × 10 cases')).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Oui, lire les indices' }).click()
+    await playReading(page)
+  })
+})
