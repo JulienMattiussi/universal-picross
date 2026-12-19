@@ -9,6 +9,7 @@ import RecognitionPanel from '@/components/recognition/RecognitionPanel'
 import SolverPanel from '@/components/solver/SolverPanel'
 import Button from '@/components/ui/Button'
 import { useGame } from '@/hooks/useGame'
+import { useLibraryRecording } from '@/hooks/useLibrary'
 import { useTimer } from '@/hooks/useTimer'
 import { useTranslation } from '@/i18n/useTranslation'
 
@@ -22,6 +23,7 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
   const { puzzle, grid, status, cheated, fillCell, markCell, clearCell, reset } = useGame()
   const t = useTranslation()
   const { formatted } = useTimer()
+  useLibraryRecording()
   const boardRef = useRef<HTMLDivElement>(null)
   const [inputMode, setInputMode] = useState<InputMode>('fill')
   const [importDone, setImportDone] = useState(!importMode)
@@ -85,7 +87,7 @@ export default function GamePage({ importMode, onBack }: GamePageProps) {
       {puzzle && importDone && (
         <>
           {/* Animation de victoire */}
-          {status === 'solved' && <VictoryOverlay cheated={cheated} />}
+          {status === 'solved' && <VictoryOverlay cheated={cheated} time={formatted} />}
 
           {/* Barre supérieure */}
           <div className="flex items-center justify-between w-full max-w-2xl">

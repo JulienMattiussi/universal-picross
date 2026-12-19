@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import HomeAction from '@/components/home/HomeAction'
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import { generatePuzzle, type Difficulty } from '@/lib/generator'
@@ -11,9 +12,10 @@ interface HomePageProps {
   onImport: (mode: ImportMode) => void
   onGenerated: () => void
   onOptions: () => void
+  onLibrary: () => void
 }
 
-export default function HomePage({ onImport, onGenerated, onOptions }: HomePageProps) {
+export default function HomePage({ onImport, onGenerated, onOptions, onLibrary }: HomePageProps) {
   const { loadPuzzle } = useGame()
   const t = useTranslation()
   const [size, setSize] = useState(10)
@@ -91,47 +93,33 @@ export default function HomePage({ onImport, onGenerated, onOptions }: HomePageP
           </div>
         ) : (
           <>
-            <button
+            <HomeAction
+              icon="📂"
+              title={t.home.openImage}
+              description={t.home.openImageDesc}
+              badge="WIP"
               onClick={() => onImport('image')}
-              className="flex items-center gap-4 p-5 bg-surface-card rounded-xl border border-brd shadow-sm hover:border-primary-300 hover:shadow-md transition-all cursor-pointer text-left"
-            >
-              <span className="text-3xl">📂</span>
-              <div>
-                <span className="font-semibold text-txt block">
-                  {t.home.openImage}
-                  <span className="ml-2 text-xs font-normal text-txt-muted">WIP</span>
-                </span>
-                <span className="text-sm text-txt-tertiary">{t.home.openImageDesc}</span>
-              </div>
-            </button>
-
-            <button
+            />
+            <HomeAction
+              icon="📷"
+              title={t.home.takePhoto}
+              description={t.home.takePhotoDesc}
+              badge="WIP"
               onClick={() => onImport('camera')}
-              className="flex items-center gap-4 p-5 bg-surface-card rounded-xl border border-brd shadow-sm hover:border-primary-300 hover:shadow-md transition-all cursor-pointer text-left"
-            >
-              <span className="text-3xl">📷</span>
-              <div>
-                <span className="font-semibold text-txt block">
-                  {t.home.takePhoto}
-                  <span className="ml-2 text-xs font-normal text-txt-muted">WIP</span>
-                </span>
-                <span className="text-sm text-txt-tertiary">{t.home.takePhotoDesc}</span>
-              </div>
-            </button>
-
-            <button
+            />
+            <HomeAction
+              icon="🖼️"
+              title={t.photoToPuzzle.title}
+              description={t.photoToPuzzle.titleDesc}
+              badge="WIP"
               onClick={() => onImport('photo')}
-              className="flex items-center gap-4 p-5 bg-surface-card rounded-xl border border-brd shadow-sm hover:border-primary-300 hover:shadow-md transition-all cursor-pointer text-left"
-            >
-              <span className="text-3xl">🖼️</span>
-              <div>
-                <span className="font-semibold text-txt block">
-                  {t.photoToPuzzle.title}
-                  <span className="ml-2 text-xs font-normal text-txt-muted">WIP</span>
-                </span>
-                <span className="text-sm text-txt-tertiary">{t.photoToPuzzle.titleDesc}</span>
-              </div>
-            </button>
+            />
+            <HomeAction
+              icon="📚"
+              title={t.library.title}
+              description={t.library.description}
+              onClick={onLibrary}
+            />
 
             <div className="flex flex-col gap-4 p-5 bg-surface-card rounded-xl border border-brd shadow-sm">
               <div className="flex items-center gap-4">

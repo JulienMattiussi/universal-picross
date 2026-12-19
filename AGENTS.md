@@ -68,9 +68,12 @@ src/
 │   ├── photoDrawing.ts         # Photo → dessin : luminosité des cases, réglages, nettoyage
 │   ├── photoUniqueness.ts      # Retouche du dessin pour une solution unique
 │   ├── photoToPuzzle.ts        # Client du worker de retouche
-│   └── photoToPuzzleWorker.ts  # Worker : lance la retouche hors du fil de l'interface
+│   ├── photoToPuzzleWorker.ts  # Worker : lance la retouche hors du fil de l'interface
+│   ├── library.ts              # Picrossothèque : entrée, résultats (statut, meilleur temps), durées
+│   └── thumbnail.ts            # Vignette JPEG d'une image (seul module de lib/ qui touche au DOM)
 ├── store/
-│   ├── gameStore.ts     # Zustand — état de jeu (puzzle, grid, status, cheated)
+│   ├── gameStore.ts     # Zustand — état de jeu (puzzle, grid, status, cheated, libraryId)
+│   ├── libraryStore.ts  # Zustand — picrossothèque, persistée en localStorage
 │   ├── debugStore.ts    # Zustand — mode diagnostic (Ctrl+D)
 │   └── settingsStore.ts # Zustand — paramètres (darkMode)
 ├── i18n/
@@ -81,6 +84,7 @@ src/
 ├── hooks/
 │   ├── useGame.ts
 │   ├── useTimer.ts
+│   ├── useLibrary.ts    # Lancer une partie en la rangeant, noter les victoires
 │   └── useCamera.ts
 ├── components/
 │   ├── ui/              # Button, BackButton, Spinner
@@ -91,9 +95,12 @@ src/
 │   ├── recognition/     # RecognitionPanel (import d'un picross), RecognitionSteps, GridTapSelector,
 │   │                    # GridPreview, GridIcon, ClueReview, RasterCanvas, Duration
 │   ├── photoToPuzzle/   # PhotoToPuzzlePanel, DrawingControls, PixelPreview
+│   ├── library/         # LibraryCard
+│   ├── home/            # HomeAction (grand bouton de l'accueil)
 │   └── benchmark/       # FixtureBoard (grille en lecture seule pour la relecture)
 └── pages/
-    ├── HomePage.tsx     # 4 actions : image, photo, photo→puzzle, génération
+    ├── HomePage.tsx     # Actions : image, photo, photo→puzzle, picrossothèque, génération
+    ├── LibraryPage.tsx  # Picrossothèque
     ├── GamePage.tsx     # Import/photo→puzzle + jeu, breadcrumb retour
     ├── OptionsPage.tsx  # Langue, dark mode
     └── FixtureReviewPage.tsx  # Debug : relecture des fixtures
@@ -111,9 +118,9 @@ tests/
 ## Navigation
 
 L'application utilise une **navigation par état** (pas de router), gérée dans `App.tsx` :
-- `page: 'home' | 'game' | 'options'`
+- `page: 'home' | 'game' | 'options' | 'library' | 'fixtures'`
 - `importMode: 'image' | 'camera' | 'photo' | undefined` pour distinguer import d'un picross, photo→puzzle, et génération.
-- Les callbacks `onImport`, `onGenerated`, `onBack`, `onOptions` relient les pages.
+- Les callbacks `onImport`, `onGenerated`, `onBack`, `onOptions`, `onLibrary` relient les pages. `gameOrigin` dit où revient le retour du jeu (accueil ou picrossothèque).
 - **Important** : quand on navigue vers le jeu en mode import, le store de jeu est reset (`status: 'idle'`) pour éviter que le panneau d'import soit court-circuité par un puzzle précédent encore en mémoire.
 - GamePage utilise un état local `importDone` pour savoir quand passer du panel d'import au jeu.
 - GamePage route vers `RecognitionPanel` (modes `image`/`camera`) ou `PhotoToPuzzlePanel` (mode `photo`).
@@ -144,7 +151,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - `src/i18n/` contient tout le système de traduction (types, store, hook, fichiers de traduction).
 - `src/components/` est organisé par domaine fonctionnel (`game/`, `ui/`, `recognition/`, `photoToPuzzle/`…), pas par type technique.
 - Chaque composant est dans son propre fichier. Pas de fichier `index.ts` barrel sauf pour les modules multi-fichiers (`corpus/`, `translations/`).
-- **Surveiller la taille des fichiers** : au-delà de ~300 lignes, envisager un découpage. Fichiers critiques à surveiller : `clueNumbers.ts` (~285 lignes), `clueGlyphs.ts` (~275 lignes), `HomePage.tsx` (~210 lignes).
+- **Surveiller la taille des fichiers** : au-delà de ~300 lignes, envisager un découpage. Fichiers critiques à surveiller : `clueNumbers.ts` (~285 lignes), `clueGlyphs.ts` (~275 lignes), `HomePage.tsx` (~195 lignes).
 
 ### Composants
 - Composants simples, unitaires, avec une seule responsabilité.
@@ -205,6 +212,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 ### État global
 - L'état de jeu passe **exclusivement** par `useGameStore` (Zustand).
 - Les paramètres utilisateur (darkMode) passent par `useSettingsStore` (persisté en localStorage).
+- La picrossothèque passe par `useLibraryStore` (persistée en localStorage).
 - La langue passe par `useI18nStore` (persisté en localStorage).
 - Les composants n'utilisent pas `useState` pour l'état de jeu — uniquement pour l'état local UI.
 - Les actions du store (`fillCell`, `markCell`, `clearCell`, `reset`…) sont exposées via le hook `useGame`.
@@ -238,6 +246,12 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - `adjustForUniqueness()` (dans le worker lancé par `processPhotoToPuzzle()`) : tant que le solveur trouve plusieurs solutions, inverse, parmi les cases que la logique ligne par ligne laisse indécises (`deduce` du solveur), celle dont l'écart au seuil est le plus petit, jamais deux fois la même. Les cases changées sont montrées en orange avant de jouer ; si l'unicité n'est pas atteinte, l'interface propose de jouer quand même.
 - `PixelPreview` : prévisualisation de la grille en noir/blanc, cases à faire ressortir en orange.
 
+### Picrossothèque
+- Range les picross créés depuis une photo de grille (`source: 'grid'`) ou de sujet (`'subject'`) pour les rejouer : date, vignette de la photo (JPEG d'environ 160 px, le carré centré pour un sujet), statut (`solved`, `cheated` avec le solveur, `unsolved`), meilleur temps sans solveur, nombre de parties lancées.
+- Persistée en `localStorage` (clé `picross-library`). Stockage plein : elle reste en mémoire jusqu'au rechargement. Un même picross (mêmes indices) n'est rangé qu'une fois.
+- Les panneaux d'import lancent la partie par `useLibraryPlay().playNew`, la page par `playEntry` : le `libraryId` passe dans `gameStore`, et `useLibraryRecording` (dans `GamePage`) note la victoire. Les puzzles générés n'y vont pas.
+- Le statut ne fait que progresser (une réussite reste une réussite même si on triche ensuite).
+
 ### Mode hors-ligne
 - PWA (`vite-plugin-pwa`) : assets pré-cachés par le Service Worker.
 - Tout fonctionne hors ligne, import compris : la reconnaissance et les poids de son réseau sont dans le bundle.
@@ -246,7 +260,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - `checkWin` compare case par case contre `puzzle.solution`.
 - Cases vides : `'unknown'` ou `'marked'` acceptés — seul `'filled'` interdit.
 - Vérifiée à chaque `fillCell` et `applyGrid`.
-- Animation : confettis + "Bravo !" ou "Tricheur !".
+- `VictoryOverlay` : carte de victoire (gerbe de confettis, emoji, temps de résolution, bouton Continuer) ou version taquine "Tricheur !" sans confettis. Animations dans `index.css`, coupées si `prefers-reduced-motion`.
 
 ### Reconnaissance d'un picross (`src/lib/recognition/`)
 Quatre étapes : A détection de la grille, B découpage des indices et regroupement en nombres, C lecture des chiffres, D décodage sous contraintes, enchaînées par l'interface (`RecognitionPanel`). Elle a remplacé un import par Tesseract et heuristiques empilées, qui demandait un cas particulier par jeu. Le corpus mêle captures d'écran et photos d'écran (`photo-*`, avec `gridHint` : les deux cases qu'un utilisateur toucherait).

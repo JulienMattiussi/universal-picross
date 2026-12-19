@@ -30,6 +30,11 @@ export interface TranslationKeys {
   game: {
     bravo: string
     cheater: string
+    victoryText: string
+    cheatedText: string
+    /** {time} : temps de résolution */
+    solvedIn: string
+    continue: string
   }
 
   inputMode: {
@@ -112,6 +117,24 @@ export interface TranslationKeys {
     notUnique: string
     playAnyway: string
     tooEmpty: string
+  }
+
+  library: {
+    title: string
+    description: string
+    empty: string
+    sourceGrid: string
+    sourceSubject: string
+    statusSolved: string
+    statusCheated: string
+    statusUnsolved: string
+    /** {time} : meilleur temps (mm:ss) */
+    bestTime: string
+    /** {count} : nombre de parties */
+    plays: string
+    play: string
+    remove: string
+    confirmRemove: string
   }
 
   options: {

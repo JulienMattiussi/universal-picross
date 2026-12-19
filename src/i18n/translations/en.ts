@@ -26,6 +26,10 @@ export const en: TranslationKeys = {
   game: {
     bravo: 'Well done!',
     cheater: 'Cheater!',
+    victoryText: 'Picross complete, well played!',
+    cheatedText: "The solver did all the work… we won't tell 🤫",
+    solvedIn: 'Solved in {time}',
+    continue: 'Continue',
   },
   inputMode: {
     fill: 'Fill',
@@ -84,6 +88,7 @@ export const en: TranslationKeys = {
     capture: 'Capture',
     photoTaken: 'Photo taken',
     takePhotoButton: 'Take a photo',
+    error: 'Cannot access the camera. Check the browser permissions.',
   },
   photoToPuzzle: {
     title: 'Photo to puzzle',
@@ -102,6 +107,22 @@ export const en: TranslationKeys = {
     playAnyway: 'Play anyway',
     tooEmpty: 'The grid is too empty or too full. Try another image.',
   },
+  library: {
+    title: 'Picross library',
+    description: 'Replay the picross made from your photos',
+    empty: 'No picross yet. Import a grid or turn a photo into a puzzle: they will be stored here.',
+    sourceGrid: 'Grid photo',
+    sourceSubject: 'Subject photo',
+    statusSolved: 'Solved',
+    statusCheated: 'Solved with the solver',
+    statusUnsolved: 'Not solved yet',
+    bestTime: 'Best time {time}',
+    plays: '{count} game(s)',
+    play: 'Play',
+    remove: 'Delete',
+    confirmRemove: 'Delete this picross from the library?',
+  },
+
   options: {
     title: 'Options',
     language: 'Language',

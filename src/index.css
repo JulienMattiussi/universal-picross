@@ -35,23 +35,68 @@
   }
 }
 
-@keyframes victory-text {
+/* Gerbe depuis le centre de l'écran, puis chute */
+@keyframes confetti-burst {
   0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  40% {
-    transform: scale(1.2);
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
     opacity: 1;
   }
-  60% {
-    transform: scale(0.95);
-  }
-  80% {
-    transform: scale(1.05);
+  25% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--spin)) scale(1);
+    opacity: 1;
   }
   100% {
-    transform: scale(1);
+    transform: translate(calc(var(--dx) * 1.4), calc(var(--dy) + 70vh))
+      rotate(calc(var(--spin) * 4));
+    opacity: 0;
+  }
+}
+
+@keyframes victory-pop {
+  0% {
+    transform: scale(0.3) rotate(-8deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.08) rotate(2deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.97) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes victory-wiggle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-10px) rotate(-10deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-6px) rotate(10deg);
+  }
+}
+
+@keyframes victory-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes victory-fade {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
 }
@@ -60,6 +105,42 @@
   animation: confetti-fall linear forwards;
 }
 
-.animate-victory-text {
-  animation: victory-text 0.6s ease-out forwards;
+.animate-confetti-burst {
+  animation: confetti-burst cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+.animate-victory-pop {
+  animation: victory-pop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.animate-victory-wiggle {
+  animation: victory-wiggle 1.6s ease-in-out 0.5s infinite;
+}
+
+.animate-victory-fade {
+  animation: victory-fade 0.3s ease-out both;
+}
+
+/* Rayons de soleil qui tournent derrière l'emoji */
+.victory-rays {
+  background: repeating-conic-gradient(
+    var(--color-primary-300) 0deg 12deg,
+    transparent 12deg 30deg
+  );
+  mask-image: radial-gradient(circle, black 25%, transparent 70%);
+  animation: victory-spin 12s linear infinite;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-confetti,
+  .animate-confetti-burst,
+  .victory-rays,
+  .animate-victory-wiggle {
+    animation: none;
+  }
+  .animate-confetti,
+  .animate-confetti-burst {
+    display: none;
+  }
 }

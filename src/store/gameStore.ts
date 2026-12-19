@@ -7,9 +7,11 @@ interface GameStore {
   status: GameStatus
   elapsedSeconds: number
   cheated: boolean
+  /** Picross de la picrossothèque en cours, null pour un puzzle généré. */
+  libraryId: string | null
 
   // Actions
-  loadPuzzle: (puzzle: PicrossPuzzle) => void
+  loadPuzzle: (puzzle: PicrossPuzzle, libraryId?: string | null) => void
   fillCell: (row: number, col: number) => void
   markCell: (row: number, col: number) => void
   clearCell: (row: number, col: number) => void
@@ -39,14 +41,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
   status: 'idle',
   elapsedSeconds: 0,
   cheated: false,
+  libraryId: null,
 
-  loadPuzzle: (puzzle) => {
+  loadPuzzle: (puzzle, libraryId = null) => {
     set({
       puzzle,
       grid: makeEmptyGrid(puzzle.rows, puzzle.cols),
       status: 'playing',
       elapsedSeconds: 0,
       cheated: false,
+      libraryId,
     })
   },
 

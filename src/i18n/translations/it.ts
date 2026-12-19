@@ -26,6 +26,10 @@ export const it: TranslationKeys = {
   game: {
     bravo: 'Bravo!',
     cheater: 'Imbroglione!',
+    victoryText: 'Picross completato, ben fatto!',
+    cheatedText: 'Ha fatto tutto il risolutore… non diremo niente 🤫',
+    solvedIn: 'Risolto in {time}',
+    continue: 'Continua',
   },
   inputMode: {
     fill: 'Riempi',
@@ -84,6 +88,7 @@ export const it: TranslationKeys = {
     capture: 'Cattura',
     photoTaken: 'Foto scattata',
     takePhotoButton: 'Scatta una foto',
+    error: 'Impossibile accedere alla fotocamera. Controlla i permessi del browser.',
   },
   photoToPuzzle: {
     title: 'Foto a puzzle',
@@ -102,6 +107,22 @@ export const it: TranslationKeys = {
     playAnyway: 'Gioca comunque',
     tooEmpty: "La griglia è troppo vuota o troppo piena. Prova un'altra immagine.",
   },
+  library: {
+    title: 'Picrossoteca',
+    description: 'Rigioca i picross creati dalle tue foto',
+    empty: 'Ancora nessun picross. Importa una griglia o trasforma una foto: verranno salvati qui.',
+    sourceGrid: 'Foto di griglia',
+    sourceSubject: 'Foto di soggetto',
+    statusSolved: 'Risolto',
+    statusCheated: 'Risolto con il risolutore',
+    statusUnsolved: 'Non ancora risolto',
+    bestTime: 'Miglior tempo {time}',
+    plays: '{count} partita/e',
+    play: 'Gioca',
+    remove: 'Elimina',
+    confirmRemove: 'Eliminare questo picross dalla picrossoteca?',
+  },
+
   options: {
     title: 'Opzioni',
     language: 'Lingua',

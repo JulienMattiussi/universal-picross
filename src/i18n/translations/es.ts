@@ -26,6 +26,10 @@ export const es: TranslationKeys = {
   game: {
     bravo: '¡Bravo!',
     cheater: '¡Tramposo!',
+    victoryText: '¡Picross completado, bien hecho!',
+    cheatedText: 'El solucionador lo hizo todo… no diremos nada 🤫',
+    solvedIn: 'Resuelto en {time}',
+    continue: 'Continuar',
   },
   inputMode: {
     fill: 'Rellenar',
@@ -84,6 +88,7 @@ export const es: TranslationKeys = {
     capture: 'Capturar',
     photoTaken: 'Foto tomada',
     takePhotoButton: 'Tomar una foto',
+    error: 'No se puede acceder a la cámara. Comprueba los permisos del navegador.',
   },
   photoToPuzzle: {
     title: 'Foto a puzzle',
@@ -102,6 +107,22 @@ export const es: TranslationKeys = {
     playAnyway: 'Jugar de todos modos',
     tooEmpty: 'La cuadrícula está demasiado vacía o llena. Prueba otra imagen.',
   },
+  library: {
+    title: 'Picrossteca',
+    description: 'Vuelve a jugar los picross creados con tus fotos',
+    empty: 'Aún no hay picross. Importa una cuadrícula o transforma una foto: se guardarán aquí.',
+    sourceGrid: 'Foto de cuadrícula',
+    sourceSubject: 'Foto de motivo',
+    statusSolved: 'Resuelto',
+    statusCheated: 'Resuelto con el solucionador',
+    statusUnsolved: 'Aún sin resolver',
+    bestTime: 'Mejor tiempo {time}',
+    plays: '{count} partida(s)',
+    play: 'Jugar',
+    remove: 'Eliminar',
+    confirmRemove: '¿Eliminar este picross de la picrossteca?',
+  },
+
   options: {
     title: 'Opciones',
     language: 'Idioma',

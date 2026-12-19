@@ -16,7 +16,8 @@ import {
 import { processPhotoToPuzzle, type PhotoPuzzle } from '@/lib/photoToPuzzle'
 import { downscale } from '@/lib/recognition/resample'
 import type { Raster } from '@/lib/recognition/types'
-import { useGame } from '@/hooks/useGame'
+import { useLibraryPlay } from '@/hooks/useLibrary'
+import { centerSquare, makeThumbnail } from '@/lib/thumbnail'
 import { useTranslation } from '@/i18n/useTranslation'
 
 type Phase = 'upload' | 'adjust' | 'processing' | 'result'
@@ -27,7 +28,7 @@ const DEFAULT_SIZE = 15
 
 export default function PhotoToPuzzlePanel() {
   const t = useTranslation()
-  const { loadPuzzle } = useGame()
+  const { playNew } = useLibraryPlay()
 
   const [phase, setPhase] = useState<Phase>('upload')
   const [image, setImage] = useState<Raster | null>(null)
@@ -49,6 +50,9 @@ export default function PhotoToPuzzlePanel() {
     setPhase('adjust')
   }
 
+  const play = ({ puzzle }: PhotoPuzzle) =>
+    playNew(puzzle, 'subject', image ? makeThumbnail(centerSquare(image)) : '')
+
   const handleConfirm = async () => {
     if (!photo) return
     abortRef.current?.abort()
@@ -60,7 +64,7 @@ export default function PhotoToPuzzlePanel() {
       const processed = await processPhotoToPuzzle(photo, controller.signal)
       if (controller.signal.aborted) return
       if (processed.unique && processed.flipped.length === 0) {
-        loadPuzzle(processed.puzzle)
+        play(processed)
         return
       }
       setResult(processed)
@@ -153,7 +157,7 @@ export default function PhotoToPuzzlePanel() {
               {t.photoToPuzzle.notUnique}
             </div>
           )}
-          <Button onClick={() => loadPuzzle(result.puzzle)} className="w-full">
+          <Button onClick={() => play(result)} className="w-full">
             {result.unique ? t.photoToPuzzle.confirmAndPlay : t.photoToPuzzle.playAnyway}
           </Button>
         </div>

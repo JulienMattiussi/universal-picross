@@ -11,6 +11,8 @@ import BackButton from '@/components/ui/BackButton'
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import { useGame } from '@/hooks/useGame'
+import { useLibraryPlay } from '@/hooks/useLibrary'
+import { makeThumbnail } from '@/lib/thumbnail'
 import { useTranslation } from '@/i18n/useTranslation'
 import {
   linesToReview,
@@ -47,7 +49,8 @@ interface RecognitionPanelProps {
  */
 export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   const t = useTranslation()
-  const { loadPuzzle, reset } = useGame()
+  const { reset } = useGame()
+  const { playNew } = useLibraryPlay()
   const session = useRef<RecognitionSession | null>(null)
   const locating = useRef<Promise<LocatedGrid> | null>(null)
   const [phase, setPhase] = useState<Phase>('upload')
@@ -57,6 +60,8 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
+  /** La grille affichée vient des deux cases touchées (sinon, de la détection seule). */
+  const [fromHint, setFromHint] = useState(false)
 
   useEffect(() => () => session.current?.close(), [])
 
@@ -89,11 +94,13 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   }
 
   const handleStart = () => {
+    setFromHint(false)
     setPhase('locating')
     locating.current!.then(showLocated, fail)
   }
 
   const handleHint = (hint: GridHint) => {
+    setFromHint(true)
     setPhase('locating')
     session.current!.locate({ hint }).then(showLocated, fail)
   }
@@ -101,7 +108,7 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
   /** Lance la partie si les indices sont jouables ; sinon dit pourquoi. */
   const play = (check: CluesCheck): boolean => {
     if (check.ok) {
-      loadPuzzle(check.puzzle)
+      playNew(check.puzzle, 'grid', source ? makeThumbnail(source) : '')
       reset()
       return true
     }
@@ -144,8 +151,12 @@ export default function RecognitionPanel({ mode }: RecognitionPanelProps) {
 
   const back: Partial<Record<Phase, () => void>> = {
     intro: () => setPhase('upload'),
-    tap: () => setPhase('upload'),
-    confirm: () => setPhase('upload'),
+    // Depuis les touches, revenir à la grille détectée seule si elle a été refusée
+    tap: () => setPhase(located?.lattice && !fromHint ? 'confirm' : 'upload'),
+    confirm: () => {
+      setMessage(null)
+      setPhase(fromHint ? 'tap' : 'upload')
+    },
     review: () => setPhase('confirm'),
   }
 

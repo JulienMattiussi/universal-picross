@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { formatDuration } from '@/lib/library'
 import { useGameStore } from '@/store/gameStore'
 
 /**
@@ -16,9 +17,5 @@ export function useTimer() {
     return () => clearInterval(id)
   }, [status, tick])
 
-  const minutes = Math.floor(elapsedSeconds / 60)
-  const seconds = elapsedSeconds % 60
-  const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-
-  return { elapsedSeconds, formatted }
+  return { elapsedSeconds, formatted: formatDuration(elapsedSeconds) }
 }

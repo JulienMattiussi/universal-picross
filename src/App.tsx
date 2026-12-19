@@ -3,6 +3,7 @@ import HomePage, { type ImportMode } from '@/pages/HomePage'
 import GamePage from '@/pages/GamePage'
 import OptionsPage from '@/pages/OptionsPage'
 import FixtureReviewPage from '@/pages/FixtureReviewPage'
+import LibraryPage from '@/pages/LibraryPage'
 import { useDebugStore } from '@/store/debugStore'
 import { useGameStore } from '@/store/gameStore'
 
@@ -17,12 +18,14 @@ function DebugChip({ label, onClick }: { label: string; onClick: () => void }) {
   )
 }
 
-type Page = 'home' | 'game' | 'options' | 'fixtures'
+type Page = 'home' | 'game' | 'options' | 'fixtures' | 'library'
 
 export default function App() {
   const { debug, toggle } = useDebugStore()
   const [page, setPage] = useState<Page>('home')
   const [importMode, setImportMode] = useState<ImportMode | undefined>()
+  /** Page où revient le bouton retour du jeu. */
+  const [gameOrigin, setGameOrigin] = useState<'home' | 'library'>('home')
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -37,13 +40,27 @@ export default function App() {
 
   const handleImport = (mode: ImportMode) => {
     // Reset le jeu précédent pour que l'import reparte de zéro
-    useGameStore.setState({ puzzle: null, grid: [], status: 'idle', cheated: false })
+    useGameStore.setState({
+      puzzle: null,
+      grid: [],
+      status: 'idle',
+      cheated: false,
+      libraryId: null,
+    })
     setImportMode(mode)
+    setGameOrigin('home')
     setPage('game')
   }
 
   const handleGenerated = () => {
     setImportMode(undefined)
+    setGameOrigin('home')
+    setPage('game')
+  }
+
+  const handlePlayFromLibrary = () => {
+    setImportMode(undefined)
+    setGameOrigin('library')
     setPage('game')
   }
 
@@ -59,9 +76,16 @@ export default function App() {
           onImport={handleImport}
           onGenerated={handleGenerated}
           onOptions={() => setPage('options')}
+          onLibrary={() => setPage('library')}
         />
       )}
-      {page === 'game' && <GamePage importMode={importMode} onBack={goHome} />}
+      {page === 'game' && (
+        <GamePage
+          importMode={importMode}
+          onBack={gameOrigin === 'library' ? () => setPage('library') : goHome}
+        />
+      )}
+      {page === 'library' && <LibraryPage onBack={goHome} onPlay={handlePlayFromLibrary} />}
       {page === 'options' && <OptionsPage onBack={goHome} />}
       {page === 'fixtures' && <FixtureReviewPage onBack={goHome} />}
 

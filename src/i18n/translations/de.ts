@@ -26,6 +26,10 @@ export const de: TranslationKeys = {
   game: {
     bravo: 'Bravo!',
     cheater: 'Schummler!',
+    victoryText: 'Picross gelöst, gut gemacht!',
+    cheatedText: 'Der Löser hat alles gemacht… wir verraten nichts 🤫',
+    solvedIn: 'Gelöst in {time}',
+    continue: 'Weiter',
   },
   inputMode: {
     fill: 'Füllen',
@@ -84,6 +88,7 @@ export const de: TranslationKeys = {
     capture: 'Aufnehmen',
     photoTaken: 'Foto aufgenommen',
     takePhotoButton: 'Foto aufnehmen',
+    error: 'Kein Zugriff auf die Kamera. Prüfen Sie die Browser-Berechtigungen.',
   },
   photoToPuzzle: {
     title: 'Foto zu Puzzle',
@@ -102,6 +107,23 @@ export const de: TranslationKeys = {
     playAnyway: 'Trotzdem spielen',
     tooEmpty: 'Das Raster ist zu leer oder zu voll. Versuchen Sie ein anderes Bild.',
   },
+  library: {
+    title: 'Picrossothek',
+    description: 'Spielen Sie die aus Ihren Fotos erstellten Picross erneut',
+    empty:
+      'Noch keine Picross. Importieren Sie ein Raster oder verwandeln Sie ein Foto: Sie werden hier abgelegt.',
+    sourceGrid: 'Foto eines Rasters',
+    sourceSubject: 'Foto eines Motivs',
+    statusSolved: 'Gelöst',
+    statusCheated: 'Mit dem Löser gelöst',
+    statusUnsolved: 'Noch nicht gelöst',
+    bestTime: 'Bestzeit {time}',
+    plays: '{count} Partie(n)',
+    play: 'Spielen',
+    remove: 'Löschen',
+    confirmRemove: 'Dieses Picross aus der Picrossothek löschen?',
+  },
+
   options: {
     title: 'Optionen',
     language: 'Sprache',
