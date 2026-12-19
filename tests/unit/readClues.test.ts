@@ -117,6 +117,13 @@ describe('lineReadings', () => {
     expect(lineReadings(zero, 20, digitOf)[0].clue).toEqual([15])
   })
 
+  it('écarte les lectures qui ne tiennent pas dans la ligne', () => {
+    const l = line({ numbers: [[box(3)], [box(3, 1)]], logProb: 0 })
+    const readings = lineReadings(l, 5, digitOf)
+    expect(readings[0].clue).toEqual([3, 1])
+    expect(readings.every((r) => r.clue[0] + r.clue[1] + 1 <= 5)).toBe(true)
+  })
+
   it('lit une ligne sans indice, ou un « 0 » seul, comme une ligne vide', () => {
     expect(lineReadings(line({ numbers: [], logProb: 0 }), 5, digitOf)[0].clue).toEqual([0])
     expect(lineReadings(line({ numbers: [[box(0)]], logProb: 0 }), 5, digitOf)[0].clue).toEqual([0])

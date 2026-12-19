@@ -20,8 +20,9 @@ import type { Box, LineRef, Raster } from '@/lib/recognition/types'
  * - Un point ou une barre entre deux chiffres les sépare.
  * - Dans une colonne, les nombres sont empilés : une rangée de chiffres côte à côte est un nombre.
  * - Une tache nettement plus large que les chiffres de l'image peut être deux chiffres collés ;
- *   deux taches presque collées peuvent être deux morceaux d'un chiffre ; une tache mince collée
- *   à un bord vertical de la bande peut être un reste de trait (redressement imparfait).
+ *   deux taches presque collées peuvent être deux morceaux d'un chiffre ; une tache collée à un
+ *   bord vertical de la bande peut être un reste de trait (redressement imparfait, double trait
+ *   du cadre), d'autant plus probablement qu'elle est mince.
  * - Un nombre n'a pas plus de chiffres que la longueur de la ligne (au plus 2 jusqu'à 99 cases).
  */
 
@@ -61,9 +62,11 @@ const CUT_ZONE = 0.3
 const JOIN_GAP = 0.12
 const JOIN_WIDTH = 1.1
 const JOIN_P = 0.2
-/** Reste de trait : largeur maximale (largeurs de référence), probabilité a priori. */
+/** Reste de trait : largeur (largeurs de référence) sous laquelle une tache est mince, probabilité
+ * a priori d'un reste pour une tache mince et pour une plus large. */
 const DROP_WIDTH = 0.7
 const DROP_P = 0.15
+const DROP_WIDE_P = 0.02
 /** Découpages gardés par ligne, et écart maximal de log-probabilité au meilleur. */
 const MAX_SEGMENTATIONS = 12
 const MAX_LOG_GAP = 12
@@ -178,12 +181,12 @@ function tokens(
       joinLog = Math.log(1 - JOIN_P)
     }
   }
-  // Reste de trait vertical : tache mince collée à un bord vertical de la bande (côté grille
-  // pour une ligne, bord de la colonne pour une colonne)
-  const thin = u.box.x1 - u.box.x0 <= DROP_WIDTH * refWidth
+  // Reste de trait vertical : tache collée à un bord vertical de la bande (côté grille pour une
+  // ligne, bord de la colonne pour une colonne)
   const touches = u.box.x0 <= strip.x0 + 1 || u.box.x1 >= strip.x1 - 1
-  const dropLog = thin && touches ? Math.log(1 - DROP_P) : 0
-  if (thin && touches) out.push({ span: 1, boxes: [], logP: joinLog + Math.log(DROP_P) })
+  const dropP = !touches ? 0 : u.box.x1 - u.box.x0 <= DROP_WIDTH * refWidth ? DROP_P : DROP_WIDE_P
+  const dropLog = dropP ? Math.log(1 - dropP) : 0
+  if (dropP) out.push({ span: 1, boxes: [], logP: joinLog + Math.log(dropP) })
   const base = joinLog + dropLog
   if (u.pair) {
     out.push({ span: 1, boxes: [u.box], logP: base + u.pair.logNotP })

@@ -12,7 +12,8 @@ import type { Box, ClueHypotheses, LineHypothesis } from '@/lib/recognition/type
  * Une lecture combine un découpage en nombres (étape B) et la valeur de chaque nombre, tirée des
  * probabilités de ses chiffres (étape C). Ne sont gardés que les nombres possibles dans la ligne :
  * pas de zéro en tête, pas plus que la longueur de la ligne ; un « 0 » (ou « □ ») seul, ou
- * l'absence d'indice, est une ligne vide. Les découpages qui donnent la même lecture
+ * l'absence d'indice, est une ligne vide. Une lecture doit tenir dans la ligne (ses nombres plus
+ * une case entre chacun). Les découpages qui donnent la même lecture
  * s'additionnent.
  */
 
@@ -28,6 +29,9 @@ interface Valued {
   value: number
   logProb: number
 }
+
+const fits = (clue: number[], lineLength: number) =>
+  clue.reduce((a, b) => a + b, 0) + clue.length - 1 <= lineLength
 
 const logSumExp = (a: number, b: number) => Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b)))
 
@@ -79,7 +83,7 @@ export function lineReadings(
         .sort((a, b) => b.logProb - a.logProb)
         .slice(0, READINGS_PER_LINE)
     }
-    for (const p of partial) add(p.clue, p.logProb)
+    for (const p of partial) if (fits(p.clue, lineLength)) add(p.clue, p.logProb)
   }
   const sorted = [...readings.entries()]
     .map(([key, logProb]) => ({ clue: key.split(' ').map(Number), logProb }))

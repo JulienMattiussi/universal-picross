@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { segmentClues } from '@/lib/recognition/clueNumbers'
+import type { ClueGlyphs } from '@/lib/recognition/clueGlyphs'
+import type { ClueInk } from '@/lib/recognition/clueInk'
+import { groupClueNumbers, segmentClues } from '@/lib/recognition/clueNumbers'
 import type { GridLattice } from '@/lib/recognition/gridLattice'
 import { blackTopHat, maxFilter, minFilter } from '@/lib/recognition/morphology'
 import { drawGrid, makeImage } from '../helpers/syntheticGrid'
@@ -92,5 +94,49 @@ describe('segmentClues', () => {
     const second = numbers.rows[1].segmentations[1]
     expect(second.numbers.map((n) => n.length)).toEqual([1, 1])
     expect(second.logProb).toBeLessThan(numbers.rows[1].segmentations[0].logProb)
+  })
+})
+
+describe('groupClueNumbers : restes de trait', () => {
+  // Une ligne de 5 cases : un « 3 » (8 px de large), puis une tache collée au bord de la bande
+  // côté grille, mince ou de la largeur d'un chiffre (bout de cadre épargné par le retrait des traits)
+  const ink = { width: 200, mask: new Uint8Array(200 * 70) } as ClueInk
+  const strip = { x0: 0, x1: 90, y0: 50, y1: 66 }
+  const glyph = (x0: number, x1: number) => ({
+    kind: 'glyph' as const,
+    box: { x0, x1, y0: 55, y1: 65 },
+  })
+  const glyphs = (restWidth: number): ClueGlyphs => ({
+    glyphHeight: 10,
+    step: 16,
+    rows: [
+      {
+        line: { axis: 'row', index: 0 },
+        box: strip,
+        alongX: true,
+        marks: [glyph(70, 78), glyph(90 - restWidth, 90)],
+      },
+    ],
+    cols: Array.from({ length: 5 }, (_, i) => ({
+      line: { axis: 'col' as const, index: i },
+      box: { x0: 100 + 16 * i, x1: 114 + 16 * i, y0: 0, y1: 46 },
+      alongX: false,
+      marks: [
+        { kind: 'glyph' as const, box: { x0: 103 + 16 * i, x1: 111 + 16 * i, y0: 36, y1: 46 } },
+      ],
+    })),
+  })
+  const counts = (restWidth: number) =>
+    groupClueNumbers(glyphs(restWidth), ink).rows[0].segmentations.map((s) =>
+      s.numbers.map((n) => n.length).join(','),
+    )
+
+  it('propose de l’écarter, plus volontiers si elle est mince', () => {
+    const thin = groupClueNumbers(glyphs(3), ink).rows[0].segmentations
+    const wide = groupClueNumbers(glyphs(6), ink).rows[0].segmentations
+    const dropped = (segs: typeof thin) => segs.find((s) => s.numbers.length === 1)!.logProb
+    expect(counts(3)).toContain('1')
+    expect(counts(6)).toContain('1')
+    expect(dropped(thin)).toBeGreaterThan(dropped(wide))
   })
 })
