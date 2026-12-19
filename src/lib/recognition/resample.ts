@@ -49,11 +49,19 @@ export function composeHomographies(a: Homography, b: Homography): Homography {
  * Rend l'image et son facteur d'échelle (taille réduite / taille d'origine).
  */
 export function downscale(raster: Raster, maxSide: number): { raster: Raster; scale: number } {
-  const { width, height, data } = raster
-  const factor = Math.max(width, height) / maxSide
+  const factor = Math.max(raster.width, raster.height) / maxSide
   if (factor <= 1) return { raster, scale: 1 }
-  const outW = Math.max(1, Math.round(width / factor))
-  const outH = Math.max(1, Math.round(height / factor))
+  const outW = Math.max(1, Math.round(raster.width / factor))
+  const outH = Math.max(1, Math.round(raster.height / factor))
+  return { raster: resize(raster, outW, outH), scale: outW / raster.width }
+}
+
+/**
+ * Image de taille outW × outH : chaque pixel est la moyenne de la zone qu'il couvre dans `raster`
+ * (au moins un pixel, ce qui revient au plus proche voisin pour un agrandissement).
+ */
+export function resize(raster: Raster, outW: number, outH: number): Raster {
+  const { width, height, data } = raster
   const out = new Uint8ClampedArray(outW * outH * 4)
   for (let v = 0; v < outH; v++) {
     const y0 = Math.floor((v * height) / outH)
@@ -73,7 +81,20 @@ export function downscale(raster: Raster, maxSide: number): { raster: Raster; sc
       for (let k = 0; k < 4; k++) out[q + k] = acc[k] / n
     }
   }
-  return { raster: { width: outW, height: outH, data: out }, scale: outW / width }
+  return { width: outW, height: outH, data: out }
+}
+
+/** Carré centré de l'image (côté : la plus petite dimension). */
+export function centerSquare(image: Raster): Raster {
+  const side = Math.min(image.width, image.height)
+  const ox = Math.floor((image.width - side) / 2)
+  const oy = Math.floor((image.height - side) / 2)
+  const data = new Uint8ClampedArray(side * side * 4)
+  for (let y = 0; y < side; y++) {
+    const from = ((oy + y) * image.width + ox) * 4
+    data.set(image.data.subarray(from, from + side * 4), y * side * 4)
+  }
+  return { width: side, height: side, data }
 }
 
 /**

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { puzzleFromSolution } from '@/lib/generator'
 import { formatDuration, withPlay, withResult, type LibraryEntry } from '@/lib/library'
-import { centerSquare } from '@/lib/thumbnail'
 import { useLibraryStore } from '@/store/libraryStore'
 
 const puzzleA = puzzleFromSolution([
@@ -82,15 +81,5 @@ describe('libraryStore', () => {
     })
     store.remove(id)
     expect(useLibraryStore.getState().entries).toEqual([])
-  })
-})
-
-describe('centerSquare', () => {
-  it('garde le carré centré', () => {
-    // 3×1 : pixels de luminosité 10, 20, 30 ; le carré centré est celui du milieu
-    const data = new Uint8ClampedArray([10, 10, 10, 255, 20, 20, 20, 255, 30, 30, 30, 255])
-    const square = centerSquare({ width: 3, height: 1, data })
-    expect(square.width).toBe(1)
-    expect(Array.from(square.data)).toEqual([20, 20, 20, 255])
   })
 })

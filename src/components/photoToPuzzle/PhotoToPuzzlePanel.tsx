@@ -14,10 +14,10 @@ import {
   type DrawSettings,
 } from '@/lib/photoDrawing'
 import { processPhotoToPuzzle, type PhotoPuzzle } from '@/lib/photoToPuzzle'
-import { downscale } from '@/lib/recognition/resample'
+import { centerSquare, downscale } from '@/lib/recognition/resample'
 import type { Raster } from '@/lib/recognition/types'
 import { useLibraryPlay } from '@/hooks/useLibrary'
-import { centerSquare, makeThumbnail } from '@/lib/thumbnail'
+import { makeThumbnail } from '@/lib/thumbnail'
 import { useTranslation } from '@/i18n/useTranslation'
 
 type Phase = 'upload' | 'adjust' | 'processing' | 'result'

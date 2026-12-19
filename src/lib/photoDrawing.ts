@@ -1,4 +1,5 @@
 import { toLuminance } from '@/lib/recognition/raster'
+import { centerSquare, resize } from '@/lib/recognition/resample'
 import type { Raster } from '@/lib/recognition/types'
 import type { SolutionGrid } from './types'
 
@@ -27,23 +28,10 @@ export interface PhotoGrid {
 
 /** Luminosité moyenne de chaque case d'une grille NxN posée sur le carré centré de l'image. */
 export function measureCells(image: Raster, gridSize: number): CellLuminance {
-  const { width, height } = image
-  const side = Math.min(width, height)
-  const ox = Math.floor((width - side) / 2)
-  const oy = Math.floor((height - side) / 2)
-  const luminance = toLuminance(image)
-
-  return Array.from({ length: gridSize }, (_, r) => {
-    const y0 = oy + Math.floor((r * side) / gridSize)
-    const y1 = Math.max(y0 + 1, oy + Math.floor(((r + 1) * side) / gridSize))
-    return Array.from({ length: gridSize }, (_, c) => {
-      const x0 = ox + Math.floor((c * side) / gridSize)
-      const x1 = Math.max(x0 + 1, ox + Math.floor(((c + 1) * side) / gridSize))
-      let sum = 0
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sum += luminance[y * width + x]
-      return sum / ((y1 - y0) * (x1 - x0) * 255)
-    })
-  })
+  const luminance = toLuminance(resize(centerSquare(image), gridSize, gridSize))
+  return Array.from({ length: gridSize }, (_, r) =>
+    Array.from({ length: gridSize }, (_, c) => luminance[r * gridSize + c] / 255),
+  )
 }
 
 /** Réglages de départ : seuil d'Otsu, la classe majoritaire est le fond, nettoyage actif. */
