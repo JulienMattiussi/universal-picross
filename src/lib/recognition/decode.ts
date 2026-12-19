@@ -20,8 +20,9 @@ export interface DecodeOptions {
    */
   ambiguityMargin?: number
   /**
-   * Poids minimal de la lecture retenue parmi les lectures recevables d'une ligne pour que la
-   * ligne compte comme sûre (probabilités normalisées entre ces lectures).
+   * Poids minimal, parmi les lectures recevables d'une ligne (probabilités normalisées entre
+   * elles), d'une lecture corrigée par le décodage pour que la ligne compte comme sûre. Une ligne
+   * gardée à sa meilleure lecture est sûre dès que les contraintes écartent les autres.
    */
   minLineConfidence?: number
 }
@@ -248,8 +249,10 @@ export function decodeClues(input: ClueHypotheses, options: DecodeOptions = {}):
   // Poids de la lecture retenue : exp(-regret) normalisé sur les lectures de la ligne
   const confidence = (l: Line, h: number) =>
     Math.exp(-l.regrets[h]) / l.regrets.reduce((acc, r) => acc + Math.exp(-r), 0)
+  // Seules les lignes corrigées peuvent être douteuses : une ligne gardée à sa meilleure lecture,
+  // même hésitante, est confirmée par les contraintes (aucune rivale valide proche)
   const doubtfulLines = lines
-    .filter((l, i) => confidence(l, bestChoice[i]) < opts.minLineConfidence)
+    .filter((l, i) => bestChoice[i] !== 0 && confidence(l, bestChoice[i]) < opts.minLineConfidence)
     .map((l) => l.ref)
   const alternatives = valid.slice(1).map((v) => ({
     ...build(v.choice),

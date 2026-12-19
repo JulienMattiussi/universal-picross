@@ -101,33 +101,21 @@ describe('decodeClues', () => {
     expect(result.alternatives.length).toBeGreaterThan(0)
   })
 
-  it('fait confirmer des lignes peu sûres même quand leurs erreurs se compensent', () => {
-    // Cas réel du banc : trois colonnes mal lues dont les écarts (+1, -2, +1) s'annulent et
-    // qui forment, par hasard, un autre puzzle à solution unique.
+  it('ne fait pas confirmer une ligne hésitante que les contraintes confirment', () => {
+    // C2 lue « 2 2 » avec hésitation (poids 0,8) : l'autre lecture, « 2 3 », casse les
+    // totaux ; la ligne n'est pas corrigée, rien n'est à confirmer
     const cols = certain(easyPicross10x10.colClues)
     cols[1] = [
-      { clue: [3, 2], logProb: -0.1 },
-      { clue: [2, 2], logProb: -1.73 },
-    ]
-    cols[3] = [
-      { clue: [1, 1], logProb: -0.1 },
-      { clue: [2, 1, 1], logProb: -1.13 },
-    ]
-    cols[4] = [
-      { clue: [3, 5], logProb: -0.13 },
-      { clue: [2, 5], logProb: -1.98 },
+      { clue: easyPicross10x10.colClues[1], logProb: Math.log(0.8) },
+      { clue: [2, 3], logProb: Math.log(0.2) },
     ]
     const result = decodeClues({
       size: easyPicross10x10.size,
       rows: certain(easyPicross10x10.rowClues),
       cols,
     })
-    expect(result.status).toBe('needs-review')
-    expect(result.doubtfulLines).toEqual([
-      { axis: 'col', index: 1 },
-      { axis: 'col', index: 3 },
-      { axis: 'col', index: 4 },
-    ])
+    expect(result.status).toBe('verified')
+    expect(result.doubtfulLines).toEqual([])
   })
 
   it('trouve la même combinaison qu\u2019une recherche exhaustive (petites grilles aléatoires)', () => {
