@@ -2,13 +2,11 @@ interface HomeActionProps {
   icon: string
   title: string
   description: string
-  /** Petite mention à côté du titre (ex. « WIP »). */
-  badge?: string
   onClick: () => void
 }
 
 /** Grand bouton d'action de la page d'accueil. */
-export default function HomeAction({ icon, title, description, badge, onClick }: HomeActionProps) {
+export default function HomeAction({ icon, title, description, onClick }: HomeActionProps) {
   return (
     <button
       onClick={onClick}
@@ -16,10 +14,7 @@ export default function HomeAction({ icon, title, description, badge, onClick }:
     >
       <span className="text-3xl">{icon}</span>
       <div>
-        <span className="font-semibold text-txt block">
-          {title}
-          {badge && <span className="ml-2 text-xs font-normal text-txt-muted">{badge}</span>}
-        </span>
+        <span className="font-semibold text-txt block">{title}</span>
         <span className="text-sm text-txt-tertiary">{description}</span>
       </div>
     </button>

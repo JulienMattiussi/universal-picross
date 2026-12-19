@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import Cell from './Cell'
 import type { PlayGrid } from '@/lib/types'
+import { useTranslation } from '@/i18n/useTranslation'
 
 export type InputMode = 'fill' | 'mark' | 'erase'
 
@@ -23,6 +24,7 @@ export default function GameGrid({
   errorCells = new Set(),
   inputMode = 'fill',
 }: GameGridProps) {
+  const t = useTranslation()
   const rows = grid.length
   const cols = grid[0]?.length ?? 0
   const useThickLines = rows % 5 === 0 && cols % 5 === 0
@@ -155,7 +157,7 @@ export default function GameGrid({
       ref={gridRef}
       className="border-2 border-brd-heavy inline-block touch-none select-none cursor-crosshair"
       role="grid"
-      aria-label="Grille de picross"
+      aria-label={t.game.gridLabel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

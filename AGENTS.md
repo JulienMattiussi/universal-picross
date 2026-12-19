@@ -35,6 +35,7 @@ src/
 │   ├── solver.ts               # solve + countSolutions (unicité)
 │   ├── generator.ts            # generatePuzzle (async, Web Worker)
 │   ├── generatorWorker.ts      # Worker dédié à la génération
+│   ├── runWorker.ts            # Calcul ponctuel dans un Web Worker, annulable
 │   ├── corpus/                 # Corpus de reconnaissance : images avec solution transcrite
 │   │   ├── types.ts            # OcrFixture, ClueLayout, GridShape
 │   │   ├── fixtures/           # Une fixture par image (solution transcrite)
@@ -136,7 +137,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - **Node 26** (`.nvmrc`) : lancer `nvm use` avant toute commande npm. TypeScript reste en 6.0 tant que `typescript-eslint` ne supporte pas TypeScript 7.
 - **Tests e2e sur le port 5180** (`playwright.config.ts`, `--strictPort`) avec la locale `fr-FR` : évite de réutiliser un autre serveur Vite ouvert sur 5173, et les tests ciblent les libellés français.
 - **TypeScript strict** : `noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly` sont activés. Ne pas désactiver ces options.
-- **Pas de dépendances inutiles** : préférer les solutions custom légères quand la complexité est faible (ex : i18n custom plutôt que i18next pour ~80 clés).
+- **Pas de dépendances inutiles** : préférer les solutions custom légères quand la complexité est faible (ex : i18n custom plutôt que i18next pour ~110 clés).
 - **Reconnaissance** : la logique est dans `src/lib/recognition/`, un module par responsabilité, chacun < 300 lignes.
 
 ---
@@ -177,7 +178,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 ### Internationalisation (i18n)
 - **Solution custom sans dépendance** : Zustand store + fichiers de traduction typés.
 - 5 langues : français (défaut), anglais, allemand, italien, espagnol.
-- ~90 clés organisées par namespace (`home`, `game`, `solver`, `import`, `corner`, `photoToPuzzle`, etc.).
+- ~110 clés organisées par namespace (`home`, `game`, `solver`, `recognition`, `photoToPuzzle`, `library`, etc.).
 - `TranslationKeys` dans `i18n/types.ts` est le contrat — TypeScript garantit la structure de chaque fichier de traduction, et les tests unitaires vérifient l'absence de valeurs vides.
 - `useTranslation()` retourne l'objet typé `t` — autocomplétion complète, pas de clés string.
 - Interpolation simple par `.replace('{var}', value)` au site d'appel.
@@ -223,7 +224,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 ### Générateur
 - `generatePuzzle()` est **asynchrone** et tourne dans un **Web Worker** (`generatorWorker.ts`).
 - La boucle génère des grilles aléatoires et appelle `solve()` pour vérifier l'unicité — `solve()` étant synchrone et coûteux sur les grosses grilles (20×20), le Web Worker est indispensable.
-- Accepte un `AbortSignal` : l'annulation appelle `worker.terminate()` instantanément.
+- Accepte un `AbortSignal` : l'annulation appelle `worker.terminate()` instantanément. Les calculs ponctuels dans un worker (génération, retouche de photo vers puzzle) passent par `runWorker` (`src/lib/runWorker.ts`) ; la reconnaissance garde son propre client (`RecognitionSession`), qui sert plusieurs requêtes.
 - HomePage affiche un spinner pendant la génération avec un bouton Annuler.
 - **Règle critique** : ne jamais remettre `solve()` ou la boucle de génération sur le thread principal — même avec `setTimeout` ou `await`, un `solve()` synchrone de plusieurs secondes gèle le navigateur et empêche l'UI de réagir.
 

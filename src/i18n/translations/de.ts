@@ -31,6 +31,7 @@ export const de: TranslationKeys = {
     solvedIn: 'Gelöst in {time}',
     continue: 'Weiter',
     undo: 'Rückgängig',
+    gridLabel: 'Picross-Raster',
   },
   inputMode: {
     fill: 'Füllen',

@@ -97,21 +97,18 @@ export default function HomePage({ onImport, onGenerated, onOptions, onLibrary }
               icon="📂"
               title={t.home.openImage}
               description={t.home.openImageDesc}
-              badge="WIP"
               onClick={() => onImport('image')}
             />
             <HomeAction
               icon="📷"
               title={t.home.takePhoto}
               description={t.home.takePhotoDesc}
-              badge="WIP"
               onClick={() => onImport('camera')}
             />
             <HomeAction
               icon="🖼️"
               title={t.photoToPuzzle.title}
               description={t.photoToPuzzle.titleDesc}
-              badge="WIP"
               onClick={() => onImport('photo')}
             />
             <HomeAction
@@ -160,7 +157,7 @@ export default function HomePage({ onImport, onGenerated, onOptions, onLibrary }
                       className={[
                         'flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer',
                         difficulty === value
-                          ? 'bg-primary-500 text-white'
+                          ? 'bg-primary-500 text-txt-inverse'
                           : 'bg-surface-tertiary text-txt-secondary hover:bg-primary-50',
                       ].join(' ')}
                       onClick={() => setDifficulty(value)}

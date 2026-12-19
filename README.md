@@ -12,7 +12,9 @@ Works on desktop and mobile. Installable as a PWA. Supports offline mode.
 
 - **Generate** random puzzles (5x5 to 20x20, 3 difficulty levels)
 - **Import** puzzles from an image file or camera photo (grid detection and a small built-in digit recognizer, no server, works offline)
-- **Play** with fill, mark, and erase modes (mouse, touch, drag support)
+- **Photo to puzzle**: turn any photo into a playable picross, with a live preview to tune size, fill and cleanup
+- **Picross library**: replay every picross made from your photos, with its source, status and best time
+- **Play** with fill, mark, and erase modes (mouse, touch, drag support), and undo
 - **Auto-solve** any puzzle with the built-in constraint propagation + backtracking solver
 - **Visual clue hints** — completed clues turn grey, impossible ones turn red
 - **Victory animation** with confetti (or a friendly "Cheater!" if you used the solver)

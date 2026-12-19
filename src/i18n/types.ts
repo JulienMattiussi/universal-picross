@@ -36,6 +36,8 @@ export interface TranslationKeys {
     solvedIn: string
     continue: string
     undo: string
+    /** Nom de la grille pour les lecteurs d'écran */
+    gridLabel: string
   }
 
   inputMode: {

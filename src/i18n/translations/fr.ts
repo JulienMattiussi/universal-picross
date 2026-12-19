@@ -31,6 +31,7 @@ export const fr: TranslationKeys = {
     solvedIn: 'Résolu en {time}',
     continue: 'Continuer',
     undo: 'Annuler',
+    gridLabel: 'Grille de picross',
   },
   inputMode: {
     fill: 'Remplir',

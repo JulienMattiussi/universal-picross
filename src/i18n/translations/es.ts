@@ -31,6 +31,7 @@ export const es: TranslationKeys = {
     solvedIn: 'Resuelto en {time}',
     continue: 'Continuar',
     undo: 'Deshacer',
+    gridLabel: 'Cuadrícula del picross',
   },
   inputMode: {
     fill: 'Rellenar',
