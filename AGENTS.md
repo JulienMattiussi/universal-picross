@@ -205,7 +205,7 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 - Le favicon est aussi affiché dans le header de `HomePage.tsx` via `<img src="/favicon.svg" />`.
 - La couleur de fond du favicon (`fill` sur le `<rect>`) doit rester cohérente avec `primary-600`.
 - Syntaxe SVG native pour la transparence : `stroke-opacity="0.2"` — ne pas utiliser `rgba()`.
-- **OG image** : `public/og-image.png` (1200×630) pour Discord, Twitter, etc. Meta tags dans `index.html`. Après déploiement, remplacer `/og-image.png` par l'URL absolue pour une compatibilité maximale avec les crawlers.
+- **OG image** : `public/og-image.png` (1200×630) pour Discord, Twitter, etc. Meta tags dans `index.html`, avec des URL absolues (`og:url`, `og:image`, `twitter:image`, `canonical`) sur le domaine de production https://universal-picross.yavadeus.dev/ : à changer si le domaine change.
 
 ### Style
 - **Prettier** est configuré (`.prettierrc`) : single quotes, no semi, trailing comma, printWidth 100.

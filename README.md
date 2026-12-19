@@ -6,6 +6,8 @@
 
 A free, open-source **picross / nonogram** puzzle game that runs entirely in your browser. Generate random puzzles, import them from images or photos, and solve them manually or automatically.
 
+**Play it here: [universal-picross.yavadeus.dev](https://universal-picross.yavadeus.dev/)**
+
 Works on desktop and mobile. Installable as a PWA. Supports offline mode.
 
 ## Features
