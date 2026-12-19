@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import CaptureTile from '@/components/capture/CaptureTile'
 import Button from '@/components/ui/Button'
 import { useCamera } from '@/hooks/useCamera'
@@ -6,12 +6,16 @@ import { useTranslation } from '@/i18n/useTranslation'
 
 interface CameraCaptureProps {
   onCapture: (imageData: ImageData) => void
+  /** Prévient quand l'aperçu de la caméra s'ouvre ou se ferme (pour masquer les autres sources). */
+  onStreamingChange?: (streaming: boolean) => void
 }
 
-export default function CameraCapture({ onCapture }: CameraCaptureProps) {
+export default function CameraCapture({ onCapture, onStreamingChange }: CameraCaptureProps) {
   const t = useTranslation()
   const { videoRef, isStreaming, failed, startCamera, stopCamera, captureFrame } = useCamera()
   const [captured, setCaptured] = useState(false)
+
+  useEffect(() => onStreamingChange?.(isStreaming), [isStreaming, onStreamingChange])
 
   const handleCapture = () => {
     const frame = captureFrame()

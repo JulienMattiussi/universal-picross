@@ -36,6 +36,18 @@ describe('CameraCapture', () => {
     expect(stop).toHaveBeenCalled()
   })
 
+  it('prévient quand l’aperçu s’ouvre et se ferme', async () => {
+    withCamera(() => Promise.resolve(stream))
+    const onStreamingChange = vi.fn()
+    render(<CameraCapture onCapture={vi.fn()} onStreamingChange={onStreamingChange} />)
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: /Prendre une photo/ })),
+    )
+    expect(onStreamingChange).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onStreamingChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('dit quand la caméra est inaccessible', async () => {
     withCamera(() => Promise.reject(new Error('NotAllowedError')))
     render(<CameraCapture onCapture={vi.fn()} />)

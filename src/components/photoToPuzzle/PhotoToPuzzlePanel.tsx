@@ -36,6 +36,8 @@ export default function PhotoToPuzzlePanel() {
   const [settings, setSettings] = useState<DrawSettings | null>(null)
   /** Puzzle retouché, montré avant de jouer quand la retouche a changé le dessin. */
   const [result, setResult] = useState<PhotoPuzzle | null>(null)
+  /** Aperçu de la caméra ouvert : l'ouverture d'un fichier n'a plus lieu d'être. */
+  const [cameraOpen, setCameraOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
   const cells = useMemo(() => image && measureCells(image, gridSize), [image, gridSize])
@@ -104,8 +106,8 @@ export default function PhotoToPuzzlePanel() {
 
       {phase === 'upload' && (
         <div className="flex flex-col gap-4">
-          <ImageUploader onImage={handleImage} />
-          <CameraCapture onCapture={handleImage} />
+          {!cameraOpen && <ImageUploader onImage={handleImage} />}
+          <CameraCapture onCapture={handleImage} onStreamingChange={setCameraOpen} />
         </div>
       )}
 
