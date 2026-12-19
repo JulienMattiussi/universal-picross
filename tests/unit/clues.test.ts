@@ -172,4 +172,13 @@ describe('getClueStatuses', () => {
     // clue [1, 4] dans [u, u, m, u, u, u] : segments [2, 3], total=5, min=6 → impossible
     expect(getClueStatuses([1, 4], [u, u, m, u, u, u])).toEqual(['impossible', 'impossible'])
   })
+
+  it('compte les croix comme séparations entre les blocs (pas de faux impossible)', () => {
+    // Colonne vue en jeu : [1, 2, 2], segments libres 1, 2 et 3 ; le dernier 2 tient encore
+    expect(getClueStatuses([1, 2, 2], [f, m, f, f, m, m, m, u, f, u])).toEqual([
+      'completed',
+      'completed',
+      'normal',
+    ])
+  })
 })

@@ -1,4 +1,5 @@
 import type { CellState, Clue, Clues, SolutionGrid } from './types'
+import { solveLine } from './solver'
 
 export type ClueStatus = 'normal' | 'completed' | 'impossible'
 
@@ -54,8 +55,8 @@ export function minLineLength(clue: Clue): number {
  *
  * - `completed` : un groupe de cases remplies consécutives correspond à cet indice
  *   (matching gauche → droite, sans exiger de croix autour).
- * - `impossible` : l'indice ne peut plus être satisfait (espace insuffisant
- *   ou groupe existant trop grand).
+ * - `impossible` : la ligne ne peut plus être complétée avec les cases jouées (aucun
+ *   placement des blocs compatible : espace insuffisant, groupe trop grand…).
  * - `normal` : ni l'un ni l'autre.
  */
 export function getClueStatuses(clue: Clue, cells: CellState[]): ClueStatus[] {
@@ -89,45 +90,12 @@ export function getClueStatuses(clue: Clue, cells: CellState[]): ClueStatus[] {
     }
   }
 
-  // 3. Détection d'impossibilité
-  // 3a. Segments disponibles (runs de cellules non marquées)
-  const segments: number[] = []
-  let seg = 0
-  for (let j = 0; j < n; j++) {
-    if (cells[j] === 'marked' || cells[j] === 'empty') {
-      if (seg > 0) segments.push(seg)
-      seg = 0
-    } else seg++
-  }
-  if (seg > 0) segments.push(seg)
-
-  const totalAvailable = segments.reduce((a, b) => a + b, 0)
-  const minRequired = clue.reduce((a, b) => a + b, 0) + clue.length - 1
-
-  // 3b. Espace total insuffisant pour tous les indices
-  if (minRequired > totalAvailable) {
+  // 3. La ligne n'a plus aucun placement compatible avec les cases jouées (croix = vide) :
+  // tous les indices non complétés sont impossibles
+  const line = cells.map((c) => (c === 'filled' ? true : c === 'unknown' ? null : false))
+  if (solveLine(clue, line) === null) {
     for (let c = 0; c < clue.length; c++) {
       if (statuses[c] !== 'completed') statuses[c] = 'impossible'
-    }
-    return statuses
-  }
-
-  // 3c. Un groupe rempli dépasse la plus grande valeur d'indice
-  const maxClue = Math.max(...clue)
-  for (const g of groups) {
-    if (g > maxClue) {
-      for (let c = 0; c < clue.length; c++) {
-        if (statuses[c] !== 'completed') statuses[c] = 'impossible'
-      }
-      return statuses
-    }
-  }
-
-  // 3d. Un indice individuel ne rentre dans aucun segment
-  const maxSegment = segments.length > 0 ? Math.max(...segments) : 0
-  for (let c = 0; c < clue.length; c++) {
-    if (statuses[c] === 'normal' && clue[c] > maxSegment) {
-      statuses[c] = 'impossible'
     }
   }
 
