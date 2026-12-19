@@ -5,10 +5,10 @@ import CameraCapture from '@/components/capture/CameraCapture'
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import PixelPreview from './PixelPreview'
-import { imageToSolutionGrid, processPhotoToPuzzle } from '@/lib/photoToPuzzle'
+import { imageToPhotoGrid, processPhotoToPuzzle, type PhotoGrid } from '@/lib/photoToPuzzle'
 import { useGame } from '@/hooks/useGame'
 import { useTranslation } from '@/i18n/useTranslation'
-import type { SolutionGrid } from '@/lib/types'
+import type { PicrossPuzzle } from '@/lib/types'
 
 type Phase = 'upload' | 'configure' | 'preview' | 'processing'
 export default function PhotoToPuzzlePanel() {
@@ -18,9 +18,10 @@ export default function PhotoToPuzzlePanel() {
   const [phase, setPhase] = useState<Phase>('upload')
   const [imageData, setImageData] = useState<ImageData | null>(null)
   const [gridSize, setGridSize] = useState(15)
-  const [solution, setSolution] = useState<SolutionGrid | null>(null)
+  const [photo, setPhoto] = useState<PhotoGrid | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notUnique, setNotUnique] = useState(false)
+  /** Puzzle retouché dont la solution n'est pas unique, jouable quand même. */
+  const [ambiguous, setAmbiguous] = useState<PicrossPuzzle | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
   const handleImage = (data: ImageData) => {
@@ -31,35 +32,32 @@ export default function PhotoToPuzzlePanel() {
 
   const handleConvert = () => {
     if (!imageData) return
-    const grid = imageToSolutionGrid(imageData, gridSize)
+    const grid = imageToPhotoGrid(imageData, gridSize)
 
-    // Vérification densité
-    const total = gridSize * gridSize
-    const filled = grid.flat().filter(Boolean).length
-    const density = filled / total
+    const density = grid.solution.flat().filter(Boolean).length / (gridSize * gridSize)
     if (density < 0.1 || density > 0.9) {
       setError(t.photoToPuzzle.tooEmpty)
       return
     }
 
     setError(null)
-    setSolution(grid)
+    setPhoto(grid)
     setPhase('preview')
   }
 
   const handleConfirm = async () => {
-    if (!solution) return
+    if (!photo) return
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
     setPhase('processing')
-    setNotUnique(false)
+    setAmbiguous(null)
 
     try {
-      const { puzzle, unique } = await processPhotoToPuzzle(solution, controller.signal)
+      const { puzzle, unique } = await processPhotoToPuzzle(photo, controller.signal)
       if (controller.signal.aborted) return
       if (!unique) {
-        setNotUnique(true)
+        setAmbiguous(puzzle)
         setPhase('preview')
         return
       }
@@ -69,19 +67,8 @@ export default function PhotoToPuzzlePanel() {
     }
   }
 
-  const handlePlayAnyway = async () => {
-    if (!solution) return
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setPhase('processing')
-
-    try {
-      const { puzzle } = await processPhotoToPuzzle(solution, controller.signal)
-      if (!controller.signal.aborted) loadPuzzle(puzzle)
-    } catch {
-      /* AbortError */
-    }
+  const handlePlayAnyway = () => {
+    if (ambiguous) loadPuzzle(ambiguous)
   }
 
   const handleBack = () => {
@@ -91,8 +78,8 @@ export default function PhotoToPuzzlePanel() {
       setPhase('upload')
     } else if (phase === 'preview' || phase === 'processing') {
       setPhase('configure')
-      setSolution(null)
-      setNotUnique(false)
+      setPhoto(null)
+      setAmbiguous(null)
     }
   }
 
@@ -158,12 +145,12 @@ export default function PhotoToPuzzlePanel() {
       )}
 
       {/* Phase preview */}
-      {phase === 'preview' && solution && (
+      {phase === 'preview' && photo && (
         <div className="flex flex-col items-center gap-4">
           <p className="text-sm text-txt-secondary">{t.photoToPuzzle.previewDesc}</p>
-          <PixelPreview grid={solution} />
+          <PixelPreview grid={photo.solution} />
 
-          {notUnique && (
+          {ambiguous && (
             <div className="text-sm text-warn-text bg-warn-bg border border-warn-border rounded-lg px-3 py-2 w-full">
               {t.photoToPuzzle.notUnique}
             </div>
@@ -173,7 +160,7 @@ export default function PhotoToPuzzlePanel() {
             <Button variant="secondary" onClick={handleBack}>
               ←
             </Button>
-            {notUnique ? (
+            {ambiguous ? (
               <Button onClick={handlePlayAnyway} className="flex-1">
                 {t.photoToPuzzle.playAnyway}
               </Button>

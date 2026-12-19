@@ -65,8 +65,9 @@ src/
 │   │   ├── recognizePuzzle.ts  # Les étapes telles que l'interface les enchaîne, contrôle des indices
 │   │   ├── recognitionWorker.ts   # Worker : toute la reconnaissance hors du fil de l'interface
 │   │   └── recognitionSession.ts  # Client du worker (une session par image)
-│   ├── photoToPuzzle.ts        # Conversion image → grille booléenne
-│   └── photoToPuzzleWorker.ts  # Worker : unicité + ajustement pixels
+│   ├── photoToPuzzle.ts        # Conversion image → dessin (grille + écart au seuil de chaque case)
+│   ├── photoUniqueness.ts      # Retouche du dessin pour une solution unique
+│   └── photoToPuzzleWorker.ts  # Worker : lance la retouche hors du fil de l'interface
 ├── store/
 │   ├── gameStore.ts     # Zustand — état de jeu (puzzle, grid, status, cheated)
 │   ├── debugStore.ts    # Zustand — mode diagnostic (Ctrl+D)
@@ -230,8 +231,9 @@ L'application utilise une **navigation par état** (pas de router), gérée dans
 
 ### Photo vers puzzle
 - Flux séparé de l'import d'un picross, avec `PhotoToPuzzlePanel` et `photoToPuzzle.ts`.
-- Pipeline : choix source (image/caméra) → choix taille (5-20) → crop carré → resize NxN → Otsu → preview → unicité (Web Worker) → jeu.
-- `processPhotoToPuzzle()` lance un worker qui ajuste les pixels pour l'unicité (50 tentatives max).
+- Pipeline : choix source (image/caméra) → choix taille (5-20) → crop carré → luminosité moyenne de chaque case → seuil d'Otsu (à mi-chemin des moyennes des deux classes) → preview → unicité (Web Worker) → jeu. Sans DOM : travaille sur un `Raster`, comme la reconnaissance.
+- `imageToPhotoGrid()` rend le dessin et, pour chaque case, l'écart de sa luminosité au seuil (`margin`) : une case proche du seuil peut changer sans que le dessin change visiblement.
+- `adjustForUniqueness()` (dans le worker lancé par `processPhotoToPuzzle()`) : tant que le solveur trouve plusieurs solutions, inverse, parmi les cases que la logique ligne par ligne laisse indécises (`deduce` du solveur), celle dont l'écart au seuil est le plus petit, jamais deux fois la même. Si l'unicité n'est pas atteinte, l'interface propose de jouer quand même le puzzle retouché.
 - `PixelPreview` : prévisualisation de la grille en noir/blanc.
 
 ### Mode hors-ligne

@@ -80,6 +80,16 @@ export function solve(puzzle: PicrossPuzzle): SolutionGrid | null {
 }
 
 /**
+ * Ce que la seule logique ligne par ligne déduit d'un picross : `null` pour une case indécise.
+ * Retourne null si les indices se contredisent.
+ */
+export function deduce(puzzle: PicrossPuzzle): (boolean | null)[][] | null {
+  const { rows, cols } = puzzle
+  const grid: WorkGrid = Array.from({ length: rows }, () => Array<MaybeCell>(cols).fill(null))
+  return propagate(grid, puzzle) ? grid : null
+}
+
+/**
  * Compte les solutions d'un picross, en s'arrêtant dès `limit` atteint.
  * `countSolutions(p) === 1` signifie que le puzzle a une solution unique.
  */
